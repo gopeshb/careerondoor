@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -63,197 +63,129 @@ export default function Jobs() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // State for search and filters
-  const [searchParams_, setSearchParams] = useState<SearchParams>({
-    keyword: searchParams?.get("keyword") || "",
-    experience: searchParams?.get("experience") || "",
-    country: searchParams?.get("country") || "",
-    city: searchParams?.get("city") || "",
-    remote: searchParams?.get("remote") || "",
-    page: Number(searchParams?.get("page")) || 1,
-  })
-
-  // State for jobs data
+  const page = Number(searchParams.get("page"))
+  const searchParams_: SearchParams = {
+    keyword: searchParams.get("keyword")?.trim() || "",
+    experience: searchParams.get("experience") || "",
+    country: searchParams.get("country") || "",
+    city: searchParams.get("city") || "",
+    remote: searchParams.get("remote") || "",
+    page: Number.isSafeInteger(page) && page > 0 && page <= 100000 ? page : 1,
+  }
+  const [keywordDraft, setKeywordDraft] = useState(searchParams_.keyword)
   const [jobs, setJobs] = useState<Job[]>([])
-  const [totalJobs, setTotalJobs] = useState<number>(0)
-  const [totalPages, setTotalPages] = useState<number>(1)
-  const [loading, setLoading] = useState<boolean>(true)
+  const [totalJobs, setTotalJobs] = useState(0)
+  const [totalPages, setTotalPages] = useState(1)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
-  // State for location data
   const [countries, setCountries] = useState<string[]>([])
   const [cities, setCities] = useState<string[]>([])
-  const [loadingLocations, setLoadingLocations] = useState<boolean>(true)
+  const [citiesByCountry, setCitiesByCountry] = useState<Record<string, string[]>>({})
+  const [loadingLocations, setLoadingLocations] = useState(true)
 
-  // Experience options
   const experienceOptions = [
     { value: "fresher", label: "Fresher (0 years)" },
-    { value: "0-2", label: "0-2 Years" },
-    { value: "2-5", label: "2-5 Years" },
+    { value: "0-2", label: "0–2 Years" },
+    { value: "2-5", label: "2–5 Years" },
     { value: "5+", label: "5+ Years" },
   ]
+  const selectedCountry = countries.find(country => country.toLowerCase() === searchParams_.country.toLowerCase())
+  const cityOptions = selectedCountry ? citiesByCountry[selectedCountry] ?? cities : cities
 
-  // Fetch locations for filters
-  const fetchLocations = useCallback(async () => {
-    setLoadingLocations(true)
-    try {
-      const response = await fetch(`${BASE_API_URL}/api/jobs/locations`)
-      if (!response.ok) {
-        throw new Error("Failed to fetch locations")
-      }
-      const data = await response.json()
-      setCountries(data.countries)
-      setCities(data.cities)
-    } catch (err) {
-      console.error("Error fetching locations:", err)
-    } finally {
-      setLoadingLocations(false)
+  function toQuery(filters: SearchParams) {
+    const params = new URLSearchParams()
+    for (const field of ["keyword", "experience", "country", "city", "remote"] as const) {
+      const value = filters[field]
+      if (value && value !== "all") params.set(field, value)
     }
+    if (filters.page > 1) params.set("page", String(filters.page))
+    return params
+  }
+
+  const query = toQuery(searchParams_).toString()
+  useEffect(() => {
+    setKeywordDraft(searchParams_.keyword)
+  }, [searchParams_.keyword])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoadingLocations(true)
+    void fetch(BASE_API_URL + "/api/jobs/locations", { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Failed to fetch locations")
+        return response.json()
+      })
+      .then(data => {
+        if (controller.signal.aborted) return
+        setCountries(data.countries)
+        setCities(data.cities)
+        setCitiesByCountry(data.citiesByCountry ?? {})
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) console.error(error)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingLocations(false)
+      })
+    return () => controller.abort()
   }, [BASE_API_URL])
 
-  // Fetch jobs based on search params
-  const fetchJobs = useCallback(async (signal: AbortSignal) => {
+  useEffect(() => {
+    const controller = new AbortController()
     setLoading(true)
     setError(null)
+    const params = new URLSearchParams(query)
+    params.set("page", params.get("page") ?? "1")
+    params.set("limit", "10")
+    void fetch(BASE_API_URL + "/api/jobs?" + params, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Failed to fetch jobs")
+        return response.json()
+      })
+      .then(data => {
+        if (controller.signal.aborted) return
+        setJobs(data.jobs)
+        setTotalJobs(data.totalJobs)
+        setTotalPages(data.totalPages)
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return
+        setError(error.message)
+        setJobs([])
+        setTotalJobs(0)
+        setTotalPages(0)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [BASE_API_URL, query])
 
-    try {
-      const queryParams = new URLSearchParams()
-
-      if (searchParams_.keyword) {
-        queryParams.append("keyword", searchParams_.keyword)
-      }
-
-      if (searchParams_.experience && searchParams_.experience !== "all") {
-        queryParams.append("experience", searchParams_.experience)
-      }
-
-      if (searchParams_.country && searchParams_.country !== "all") {
-        queryParams.append("country", searchParams_.country)
-      }
-
-      if (searchParams_.city && searchParams_.city !== "all") {
-        queryParams.append("city", searchParams_.city)
-      }
-
-      if (searchParams_.remote === "true") {
-        queryParams.append("remote", "true")
-      }
-
-      queryParams.append("page", searchParams_.page.toString())
-      queryParams.append("limit", "10") // 10 jobs per page
-
-      const response = await fetch(`${BASE_API_URL}/api/jobs?${queryParams}`, { signal })
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch jobs")
-      }
-
-      const data = await response.json()
-      if (signal.aborted) return
-      setJobs(data.jobs)
-      setTotalJobs(data.totalJobs)
-      setTotalPages(data.totalPages)
-    } catch (err) {
-      if (signal.aborted) return
-      setError((err as Error).message)
-      setJobs([])
-    } finally {
-      if (!signal.aborted) setLoading(false)
-    }
-  }, [BASE_API_URL, searchParams_])
-
-  // Update URL with search params
-  const updateUrl = useCallback(() => {
-    const params = new URLSearchParams()
-
-    if (searchParams_.keyword) {
-      params.append("keyword", searchParams_.keyword)
-    }
-
-    if (searchParams_.experience) {
-      params.append("experience", searchParams_.experience)
-    }
-
-    if (searchParams_.country) {
-      params.append("country", searchParams_.country)
-    }
-
-    if (searchParams_.city) {
-      params.append("city", searchParams_.city)
-    }
-
-    if (searchParams_.remote === "true") {
-      params.append("remote", "true")
-    }
-
-    if (searchParams_.page > 1) {
-      params.append("page", searchParams_.page.toString())
-    }
-
-    const newUrl = `/jobs${params.toString() ? `?${params.toString()}` : ""}`
-    router.replace(newUrl, { scroll: false })
-  }, [router, searchParams_])
-
-  // Handle search form submission
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault()
-    setSearchParams((prev) => ({ ...prev, page: 1 })) // Reset to page 1 on new search
+  function updateFilters(updates: Partial<SearchParams>) {
+    const params = toQuery({ ...searchParams_, page: 1, ...updates }).toString()
+    if (params !== query) window.history.pushState(null, "", params ? "/jobs?" + params : "/jobs")
   }
 
-  // Handle experience filter change
-  const handleExperienceChange = (value: string) => {
-    setSearchParams((prev) => ({ ...prev, experience: value, page: 1 }))
+  function handleSearch(event: React.FormEvent) {
+    event.preventDefault()
+    updateFilters({ keyword: keywordDraft.trim() })
   }
 
-  // Handle country filter change
-  const handleCountryChange = (value: string) => {
-    setSearchParams((prev) => ({ ...prev, country: value, city: "", page: 1 }))
-  }
+  const handleExperienceChange = (experience: string) => updateFilters({ experience })
+  const handleCountryChange = (country: string) => updateFilters({ country, city: "" })
+  const handleCityChange = (city: string) => updateFilters({ city })
+  const handleRemoteChange = (remote: string) => updateFilters({ remote })
 
-  // Handle city filter change
-  const handleCityChange = (value: string) => {
-    setSearchParams((prev) => ({ ...prev, city: value, page: 1 }))
-  }
-
-  // Handle remote filter change
-  const handleRemoteChange = (value: string) => {
-    setSearchParams((prev) => ({ ...prev, remote: value, page: 1 }))
-  }
-
-  // Handle pagination
-  const handlePageChange = (page: number) => {
-    setSearchParams((prev) => ({ ...prev, page }))
+  function handlePageChange(page: number) {
+    if (page < 1 || page > totalPages || page === searchParams_.page) return
+    updateFilters({ page })
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
-  // Clear all filters
-  const clearFilters = () => {
-    setSearchParams({
-      keyword: "",
-      experience: "",
-      country: "",
-      city: "",
-      remote: "",
-      page: 1,
-    })
+  function clearFilters() {
+    setKeywordDraft("")
+    if (query) window.history.pushState(null, "", "/jobs")
   }
-
-  // Update URL when search params change
-  useEffect(() => {
-    updateUrl()
-  }, [searchParams_, updateUrl])
-
-  // Fetch jobs when URL params change
-  useEffect(() => {
-    const controller = new AbortController()
-    void fetchJobs(controller.signal)
-    return () => controller.abort()
-  }, [searchParams_, fetchJobs])
-
-  // Fetch locations on component mount
-  useEffect(() => {
-    fetchLocations()
-  }, [fetchLocations])
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-white to-gray-100">
@@ -270,8 +202,9 @@ export default function Jobs() {
               <Input
                 type="text"
                 placeholder="Search by role, skills, or company..."
-                value={searchParams_.keyword}
-                onChange={(e) => setSearchParams((prev) => ({ ...prev, keyword: e.target.value }))}
+                maxLength={120}
+                value={keywordDraft}
+                onChange={(e) => setKeywordDraft(e.target.value)}
                 className="w-full bg-white/90 border-0 placeholder:text-gray-500 text-gray-900 rounded-md"
               />
 
@@ -337,7 +270,7 @@ export default function Jobs() {
 
           {/* Additional filters */}
           <div className="mt-4 sm:mt-0 flex flex-wrap gap-2">
-            <Select value={searchParams_.country} onValueChange={handleCountryChange} disabled={loadingLocations}>
+            <Select value={selectedCountry ?? searchParams_.country} onValueChange={handleCountryChange} disabled={loadingLocations}>
               <SelectTrigger className="w-[140px]">
                 <SelectValue placeholder="Country" />
               </SelectTrigger>
@@ -354,20 +287,14 @@ export default function Jobs() {
             <Select
               value={searchParams_.city}
               onValueChange={handleCityChange}
-              disabled={loadingLocations || !searchParams_.country}
+              disabled={loadingLocations || cityOptions.length === 0}
             >
               <SelectTrigger className="w-[140px]">
                 <SelectValue placeholder="City" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Cities</SelectItem>
-                {cities
-                  .filter(
-                    (city) =>
-                      !searchParams_.country ||
-                      jobs.some((job) => job.country === searchParams_.country && job.cities.includes(city)),
-                  )
-                  .map((city) => (
+                {cityOptions.map((city) => (
                     <SelectItem key={city} value={city}>
                       {city}
                     </SelectItem>
@@ -382,6 +309,7 @@ export default function Jobs() {
               <SelectContent>
                 <SelectItem value="all">All Types</SelectItem>
                 <SelectItem value="true">Remote Only</SelectItem>
+                <SelectItem value="false">Non-remote</SelectItem>
               </SelectContent>
             </Select>
 
