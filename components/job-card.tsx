@@ -4,7 +4,7 @@ import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Building2, Star, StarHalf, MapPin, Briefcase, Calendar } from "lucide-react"
+import { Building2, Star, StarHalf, MapPin, Briefcase } from "lucide-react"
 
 interface Company {
   _id: string
@@ -94,35 +94,32 @@ const formatLocation = (country: string, cities: string[], remote: boolean) => {
 
 export default function JobCard({ job }: JobProps) {
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+    <Card className="overflow-hidden rounded-xl border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
       <CardContent className="p-0">
-        <div className="p-6">
-          <div className="flex flex-col sm:flex-row justify-between">
-            <div>
+        <div className="p-4 sm:p-6">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row">
+            <div className="min-w-0">
               <Link href={`/jobs/${job._id}`} className="hover:underline">
-                <h3 className="text-xl font-semibold text-gray-900">{job.role}</h3>
+                <h3 className="break-words text-lg font-semibold tracking-tight text-slate-950 sm:text-xl">{job.role}</h3>
               </Link>
               <div className="flex items-center gap-2 text-gray-600 mt-1">
                 <div className="flex items-center">
                   <Building2 className="h-4 w-4 mr-1" />
                   <span className="font-medium">{job.company.name}</span>
                 </div>
-                <span className="text-gray-400">•</span>
-                {renderStarRating(job.company.avgRating)}
+                {job.company.TotalReviews > 0 && renderStarRating(job.company.avgRating)}
               </div>
             </div>
-            <div className="mt-2 sm:mt-0">
-              <Badge className="bg-teal-100 text-teal-800 md:text-sm hover:bg-teal-100">
-                {formatSalary(job.min_salary, job.max_salary, job.currency)}
+            <div className="shrink-0">
+              <Badge variant="secondary" className="border-slate-200 bg-slate-50 text-slate-700">
+                {job.min_salary || job.max_salary ? formatSalary(job.min_salary, job.max_salary, job.currency) : "Salary not disclosed"}
               </Badge>
             </div>
           </div>
 
-          <p className="text-gray-700 mt-4 line-clamp-2">
-            {job.description?.length > 100 ? `${job.description.substring(0, 100)}...` : job.description}
-          </p>
+          <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-600">{job.description}</p>
 
-          <div className="flex flex-wrap gap-2 mt-4">
+          <div className="flex flex-wrap gap-2 empty:hidden mt-4">
             {job.skills_required.slice(0, 4).map((skill, index) => (
               <Badge key={index} variant="outline" className="bg-gray-100">
                 {skill}
@@ -148,27 +145,25 @@ export default function JobCard({ job }: JobProps) {
           </div>
 
           <div className="pt-4 mt-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-            <div className="flex flex-wrap sm:flex-row gap-1 md:gap-3 text-sm">
+            {job.company.TotalReviews > 0 && <div className="flex flex-wrap gap-2 text-sm">
               <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
                 Environment: {job.company.workEnv}/5
               </Badge>
               <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                Salary: {job.company.salary}/5
+                Pay rating: {job.company.salary}/5
               </Badge>
               <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
                 Job Security: {job.company.jobSec}/5
               </Badge>
-            </div>
+            </div>}
 
-            <div className="flex gap-2">
-              <Link href={`/jobs/${job._id}`}>
-                <Button variant="outline">View Details</Button>
-              </Link>
-              <Link href={job.applylink} target="_blank" rel="noopener noreferrer">
-                <Button className="bg-gradient-to-r from-teal-500 to-blue-500 hover:from-teal-600 hover:to-blue-600">
-                  Apply Now
-                </Button>
-              </Link>
+            <div className="ml-auto flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link href={`/jobs/${job._id}`}>View details</Link>
+              </Button>
+              <Button asChild className="bg-teal-700 text-white hover:bg-teal-800">
+                <Link href={job.applylink} target="_blank" rel="noopener noreferrer">Apply on employer site</Link>
+              </Button>
             </div>
           </div>
         </div>

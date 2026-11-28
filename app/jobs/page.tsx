@@ -3,7 +3,8 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
+import Link from "next/link"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -60,7 +61,6 @@ interface SearchParams {
 
 export default function Jobs() {
   const BASE_API_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:5000"
-  const router = useRouter()
   const searchParams = useSearchParams()
 
   const page = Number(searchParams.get("page"))
@@ -82,6 +82,7 @@ export default function Jobs() {
   const [cities, setCities] = useState<string[]>([])
   const [citiesByCountry, setCitiesByCountry] = useState<Record<string, string[]>>({})
   const [loadingLocations, setLoadingLocations] = useState(true)
+  const [retryCount, setRetryCount] = useState(0)
 
   const experienceOptions = [
     { value: "fresher", label: "Fresher (0 years)" },
@@ -103,6 +104,7 @@ export default function Jobs() {
   }
 
   const query = toQuery(searchParams_).toString()
+  const hasFilters = Boolean(searchParams_.keyword || searchParams_.experience || searchParams_.country || searchParams_.city || searchParams_.remote)
   useEffect(() => {
     setKeywordDraft(searchParams_.keyword)
   }, [searchParams_.keyword])
@@ -144,6 +146,14 @@ export default function Jobs() {
       })
       .then(data => {
         if (controller.signal.aborted) return
+        if (data.totalPages > 0 && Number(params.get("page")) > data.totalPages) {
+          const validParams = new URLSearchParams(query)
+          if (data.totalPages === 1) validParams.delete("page")
+          else validParams.set("page", String(data.totalPages))
+          const validQuery = validParams.toString()
+          window.history.replaceState(null, "", validQuery ? "/jobs?" + validQuery : "/jobs")
+          return
+        }
         setJobs(data.jobs)
         setTotalJobs(data.totalJobs)
         setTotalPages(data.totalPages)
@@ -159,7 +169,7 @@ export default function Jobs() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [BASE_API_URL, query])
+  }, [BASE_API_URL, query, retryCount])
 
   function updateFilters(updates: Partial<SearchParams>) {
     const params = toQuery({ ...searchParams_, page: 1, ...updates }).toString()
@@ -176,10 +186,17 @@ export default function Jobs() {
   const handleCityChange = (city: string) => updateFilters({ city })
   const handleRemoteChange = (remote: string) => updateFilters({ remote })
 
-  function handlePageChange(page: number) {
+  function pageHref(page: number) {
+    const params = toQuery({ ...searchParams_, page }).toString()
+    return params ? "/jobs?" + params : "/jobs"
+  }
+
+  function handlePageChange(event: React.MouseEvent<HTMLAnchorElement>, page: number) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
     if (page < 1 || page > totalPages || page === searchParams_.page) return
     updateFilters({ page })
-    window.scrollTo({ top: 0, behavior: "smooth" })
+    document.getElementById("job-results")?.scrollIntoView()
   }
 
   function clearFilters() {
@@ -188,146 +205,89 @@ export default function Jobs() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white to-gray-100">
-      {/* Hero Section */}
-      <div className="relative bg-gradient-to-r from-teal-400 to-blue-500 pt-24 pb-16 px-6  text-white overflow-hidden">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4 text-center">Find Your Dream Job</h1>
-          <p className="text-lg md:text-xl opacity-90 max-w-2xl mx-auto text-center mb-8">
-            Discover top job opportunities from leading companies and take the next step in your career.
-          </p>
-
-          <form onSubmit={handleSearch} className="max-w-4xl mx-auto relative">
-            <div className="flex flex-col md:flex-row gap-2 bg-white/10 backdrop-blur-sm p-2 rounded-lg">
-              <Input
-                type="text"
-                placeholder="Search by role, skills, or company..."
-                maxLength={120}
-                value={keywordDraft}
-                onChange={(e) => setKeywordDraft(e.target.value)}
-                className="w-full bg-white/90 border-0 placeholder:text-gray-500 text-gray-900 rounded-md"
-              />
-
-              <Select value={searchParams_.experience} onValueChange={handleExperienceChange}>
-                <SelectTrigger className="w-full md:w-[180px] bg-white/90 border-0 text-gray-900">
-                  <SelectValue placeholder="Experience" />
-                </SelectTrigger>
-                <SelectContent className="bg-white/90">
-                  <SelectItem value="all">All Experience</SelectItem>
-                  {experienceOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Button
-                type="submit"
-                className="bg-white font-semibold p-3 text-teal-600 hover:bg-white/90 flex items-center gap-2 px-4"
-              >
-                <Search size={18} /> Search
-              </Button>
-            </div>
-          </form>
-            <div className="mt-8 text-center my-1 py-1">
-            <p className="mb-4 text-lg font-medium text-white/80">
-              Have an opportunity to share?
-            </p>
-            <Button
-              className="bg-white text-teal-600 font-semibold hover:bg-teal-50 hover:text-teal-700 transition-all duration-200 px-8 py-3 rounded-full shadow-md"
-              onClick={() => router.push("/jobs/create-job")}
-            >
-              Submit a Job
-            </Button>
-            </div>
-        </div>
-
-        {/* Wave divider */}
-        <div className="absolute bottom-0 left-0 right-0 h-16 overflow-hidden">
-          <svg
-            viewBox="0 0 1200 120"
-            preserveAspectRatio="none"
-            className="absolute bottom-0 w-full h-full text-white fill-current"
-          >
-            <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V0C0,0,0,0,0,0z"></path>
-          </svg>
-        </div>
-      </div>
-
-      {/* Jobs Listing Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Available Jobs</h2>
-            {!loading && (
-              <p className="text-gray-600 mt-1">
-                {totalJobs} {totalJobs === 1 ? "job" : "jobs"} found
-                {searchParams_.keyword && ` matching "${searchParams_.keyword}"`}
+    <div className="min-h-screen bg-slate-50">
+      <section className="border-b border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 text-white">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">Find your next job</h1>
+              <p className="mt-2 max-w-xl text-sm text-slate-300 sm:text-base">
+                Explore open roles and apply on the employer’s website.
               </p>
-            )}
+            </div>
+            <Button asChild variant="outline" className="border-white/25 bg-white/5 text-white hover:bg-white/10 hover:text-white">
+              <Link href="/jobs/create-job">Submit a job</Link>
+            </Button>
           </div>
+          <form onSubmit={handleSearch} className="mt-6 flex gap-2 rounded-xl bg-white p-1.5 shadow-lg sm:max-w-2xl">
+            <Input
+              type="search"
+              aria-label="Search by role, skill or company"
+              placeholder="Role, skill or company"
+              maxLength={120}
+              value={keywordDraft}
+              onChange={(event) => setKeywordDraft(event.target.value)}
+              className="h-10 min-w-0 border-0 bg-white text-slate-950 shadow-none"
+            />
+            <Button type="submit" className="h-10 shrink-0 bg-teal-700 text-white hover:bg-teal-800">
+              <Search aria-hidden="true" /> Search
+            </Button>
+          </form>
+        </div>
+      </section>
 
-          {/* Additional filters */}
-          <div className="mt-4 sm:mt-0 flex flex-wrap gap-2">
+      <section id="job-results" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-7 sm:px-6 lg:px-8" aria-labelledby="jobs-heading">
+        <div className="mb-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="jobs-heading" className="text-xl font-semibold tracking-tight text-slate-950">Available jobs</h2>
+              <p className="mt-1 text-sm text-slate-600" aria-live="polite">
+                {loading ? "Loading jobs…" : error ? "Results unavailable" : (
+                  <>
+                    {totalJobs} {totalJobs === 1 ? "job" : "jobs"} found
+                    {searchParams_.keyword && ` matching “${searchParams_.keyword}”`}
+                  </>
+                )}
+              </p>
+            </div>
+            {hasFilters && <Button type="button" variant="ghost" onClick={clearFilters}>Clear filters</Button>}
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Select value={searchParams_.experience} onValueChange={handleExperienceChange}>
+              <SelectTrigger aria-label="Experience" className="w-full"><SelectValue placeholder="Experience" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All experience</SelectItem>
+                {experienceOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
             <Select value={selectedCountry ?? searchParams_.country} onValueChange={handleCountryChange} disabled={loadingLocations}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="Country" />
-              </SelectTrigger>
+              <SelectTrigger aria-label="Country" className="w-full"><SelectValue placeholder="Country" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Countries</SelectItem>
-                {countries.map((country) => (
-                  <SelectItem key={country} value={country}>
-                    {country}
-                  </SelectItem>
-                ))}
+                <SelectItem value="all">All countries</SelectItem>
+                {countries.map(country => <SelectItem key={country} value={country}>{country}</SelectItem>)}
               </SelectContent>
             </Select>
-
-            <Select
-              value={searchParams_.city}
-              onValueChange={handleCityChange}
-              disabled={loadingLocations || cityOptions.length === 0}
-            >
-              <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="City" />
-              </SelectTrigger>
+            <Select value={searchParams_.city} onValueChange={handleCityChange} disabled={loadingLocations || cityOptions.length === 0}>
+              <SelectTrigger aria-label="City" className="w-full"><SelectValue placeholder="City" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Cities</SelectItem>
-                {cityOptions.map((city) => (
-                    <SelectItem key={city} value={city}>
-                      {city}
-                    </SelectItem>
-                  ))}
+                <SelectItem value="all">All cities</SelectItem>
+                {cityOptions.map(city => <SelectItem key={city} value={city}>{city}</SelectItem>)}
               </SelectContent>
             </Select>
-
             <Select value={searchParams_.remote} onValueChange={handleRemoteChange}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="Work Type" />
-              </SelectTrigger>
+              <SelectTrigger aria-label="Work type" className="w-full"><SelectValue placeholder="Work type" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="true">Remote Only</SelectItem>
+                <SelectItem value="all">All work types</SelectItem>
+                <SelectItem value="true">Remote</SelectItem>
                 <SelectItem value="false">Non-remote</SelectItem>
               </SelectContent>
             </Select>
-
-            {(searchParams_.keyword ||
-              searchParams_.experience ||
-              searchParams_.country ||
-              searchParams_.city ||
-              searchParams_.remote) && (
-              <Button variant="ghost" onClick={clearFilters} className="text-gray-500">
-                Clear Filters
-              </Button>
-            )}
           </div>
         </div>
 
         {/* Jobs List */}
         {loading ? (
-          <div className="space-y-4">
+          <div className="space-y-4" aria-hidden="true">
             {[...Array(3)].map((_, index) => (
               <Card key={index} className="animate-pulse">
                 <CardContent className="p-6">
@@ -348,15 +308,17 @@ export default function Jobs() {
             ))}
           </div>
         ) : error ? (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">Error: {error}</div>
+          <div className="rounded-xl border border-red-200 bg-white p-6">
+            <p role="alert" className="font-medium text-slate-950">Couldn’t load jobs. Please try again.</p>
+            <Button className="mt-3" variant="outline" onClick={() => setRetryCount(count => count + 1)}>Try again</Button>
+          </div>
         ) : jobs.length === 0 ? (
           <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
             <Briefcase className="mx-auto h-12 w-12 text-gray-400" />
             <p className="text-gray-500 text-lg mt-4">No jobs found</p>
-            <p className="text-gray-400 mt-2">Try adjusting your search filters</p>
-            <Button className="mt-4 bg-teal-500 hover:bg-teal-600" onClick={clearFilters}>
-              Clear filters
-            </Button>
+            {hasFilters && (
+              <Button className="mt-4" variant="outline" onClick={clearFilters}>Clear filters</Button>
+            )}
           </div>
         ) : (
           <div className="space-y-4">
@@ -373,7 +335,9 @@ export default function Jobs() {
               <PaginationContent>
                 <PaginationItem>
                   <PaginationPrevious
-                    onClick={() => handlePageChange(Math.max(1, searchParams_.page - 1))}
+                    href={searchParams_.page > 1 ? pageHref(searchParams_.page - 1) : undefined}
+                    aria-disabled={searchParams_.page <= 1}
+                    onClick={(event) => handlePageChange(event, searchParams_.page - 1)}
                     className={searchParams_.page <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
                   />
                 </PaginationItem>
@@ -395,7 +359,9 @@ export default function Jobs() {
                   return (
                     <PaginationItem key={i}>
                       <PaginationLink
-                        onClick={() => handlePageChange(pageNumber)}
+                        href={pageHref(pageNumber)}
+                        aria-label={"Page " + pageNumber}
+                        onClick={(event) => handlePageChange(event, pageNumber)}
                         isActive={pageNumber === searchParams_.page}
                       >
                         {pageNumber}
@@ -412,7 +378,9 @@ export default function Jobs() {
 
                 <PaginationItem>
                   <PaginationNext
-                    onClick={() => handlePageChange(Math.min(totalPages, searchParams_.page + 1))}
+                    href={searchParams_.page < totalPages ? pageHref(searchParams_.page + 1) : undefined}
+                    aria-disabled={searchParams_.page >= totalPages}
+                    onClick={(event) => handlePageChange(event, searchParams_.page + 1)}
                     className={searchParams_.page >= totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
                   />
                 </PaginationItem>
@@ -420,8 +388,7 @@ export default function Jobs() {
             </Pagination>
           </div>
         )}
-      </div>
+      </section>
     </div>
   )
 }
-
