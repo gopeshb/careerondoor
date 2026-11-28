@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState, useEffect, useCallback, useMemo } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,10 +23,6 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
-import { Swiper, SwiperSlide } from "swiper/react"
-import { Pagination, Autoplay } from "swiper/modules"
-import "swiper/css"
-import "swiper/css/pagination"
 
 // Company interface based on API response
 interface Company {
@@ -161,22 +157,6 @@ export default function HomePage() {
     )
   }, [])
 
-  // Memoized Swiper settings for better performance
-  const swiperSettings = useMemo(
-    () => ({
-      modules: [Pagination, Autoplay],
-      spaceBetween: 10,
-      slidesPerView: 1,
-      pagination: { clickable: true },
-      loop: true,
-      autoplay: {
-        delay: 3000,
-        disableOnInteraction: false,
-      },
-    }),
-    [],
-  )
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-white to-gray-50">
       {/* Hero Section */}
@@ -247,11 +227,12 @@ export default function HomePage() {
               <div className="relative">
                 <div className="absolute -inset-0.5 bg-gradient-to-r from-teal-300 to-blue-300 rounded-lg blur opacity-50"></div>
                 <Image
-                  src="https://firebasestorage.googleapis.com/v0/b/real-estate-315ad.appspot.com/o/CareerOnDoor.webp?alt=media"
-                  alt="Career illustration"
+                  src="/careerondoor-hero.webp"
+                  alt="CareerOnDoor — Open the door to your career"
                   width={500}
-                  height={400}
-                  unoptimized={true}
+                  height={500}
+                  priority
+                  sizes="(min-width: 1100px) 500px, (min-width: 768px) 50vw, min(500px, calc(100vw - 48px))"
                   onContextMenu={(e) => e.preventDefault()} // Disable right-click
                   onDragStart={(e) => e.preventDefault()} // Disable drag
                   style={{ pointerEvents: "none" }} // Disable interactions
@@ -288,11 +269,11 @@ export default function HomePage() {
         </div>
 
         <div className="w-full">
-          {/* Mobile: Swiper Carousel (1 card at a time) */}
+          {/* Mobile: swipeable cards */}
           <div className="block md:hidden">
-            <Swiper {...swiperSettings} className="w-full">
+            <div className="flex w-full snap-x snap-mandatory gap-3 overflow-x-auto pb-4">
               {jobCategories.map((category, index) => (
-                <SwiperSlide key={index} className="flex justify-center">
+                <div key={index} className="flex w-full shrink-0 snap-center justify-center">
                     <Card className="bg-white border-0 shadow-lg hover:shadow-xl mx-auto transition-shadow overflow-hidden group w-full max-w-xs">
                     <CardContent className="p-0 flex flex-col h-full">
                       <div className="p-6 flex-grow">
@@ -323,9 +304,9 @@ export default function HomePage() {
                       </div>
                     </CardContent>
                     </Card>
-                </SwiperSlide>
+                </div>
               ))}
-            </Swiper>
+            </div>
           </div>
 
           {/* Desktop: Grid Layout */}
@@ -369,7 +350,7 @@ export default function HomePage() {
         </div>
 
         <div className="text-center mt-12">
-          <Button className="bg-gradient-to-r from-teal-500 to-blue-500 hover:from-teal-600 hover:to-blue-600 text-white px-6 py-2 rounded-full">
+          <Button asChild className="bg-gradient-to-r from-teal-500 to-blue-500 hover:from-teal-600 hover:to-blue-600 text-white px-6 py-2 rounded-full">
             <Link href="/jobs">View All Job Categories</Link>
           </Button>
         </div>
@@ -387,11 +368,11 @@ export default function HomePage() {
           </div>
 
             <div className="w-full">
-            {/* Mobile: Swiper Carousel (1 card at a time) */}
+            {/* Mobile: swipeable cards */}
             <div className="block md:hidden">
-              <Swiper {...swiperSettings} className="w-full">
+              <div className="flex w-full snap-x snap-mandatory gap-3 overflow-x-auto pb-4">
               {internshipCategories.map((category, index) => (
-              <SwiperSlide key={index} className="flex justify-center">
+              <div key={index} className="flex w-full shrink-0 snap-center justify-center">
               <Card className="bg-white border-0 shadow-lg hover:shadow-xl mx-auto transition-shadow overflow-hidden group w-full max-w-xs">
                 <CardContent className="p-0 flex flex-col h-full">
                 <div className="p-6 flex-grow">
@@ -422,9 +403,9 @@ export default function HomePage() {
                 </div>
                 </CardContent>
               </Card>
-              </SwiperSlide>
+              </div>
               ))}
-              </Swiper>
+              </div>
             </div>
 
             {/* Desktop: Grid Layout */}
@@ -468,7 +449,7 @@ export default function HomePage() {
             </div>
 
           <div className="text-center mt-12">
-            <Button className="bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white px-6 py-2 rounded-full">
+            <Button asChild className="bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white px-6 py-2 rounded-full">
               <Link href="/internships">View All Internship Categories</Link>
             </Button>
           </div>
@@ -511,11 +492,11 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="w-full">
-              {/* Mobile: Swiper Carousel (1 card at a time) */}
+              {/* Mobile: swipeable cards */}
               <div className="block sm:hidden">
-                <Swiper {...swiperSettings} className="w-full">
+                <div className="flex w-full snap-x snap-mandatory gap-3 overflow-x-auto pb-4">
                   {topCompanies.map((company) => (
-                   <SwiperSlide key={company._id} className="flex justify-center">
+                   <div key={company._id} className="flex w-full shrink-0 snap-center justify-center">
                    <Card className="bg-white border border-gray-200 mx-auto shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 rounded-xl overflow-hidden w-full max-w-xs cursor-pointer">
                      <CardContent className="p-6">
                        {/* Company Logo / Initial */}
@@ -551,17 +532,17 @@ export default function HomePage() {
                        </div>
                      </CardContent>
                    </Card>
-                 </SwiperSlide>
+                 </div>
                  
                   ))}
-                </Swiper>
+                </div>
               </div>
 
               {/* Desktop: Grid Layout */}
               <div className="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {topCompanies.map((company) => (
                
-                    <Card className="bg-white border border-gray-200 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 rounded-xl overflow-hidden w-full cursor-pointer">
+                    <Card key={company._id} className="bg-white border border-gray-200 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 rounded-xl overflow-hidden w-full cursor-pointer">
                       <CardContent className="p-6">
                         {/* Company Logo / Initial */}
                         <div className="flex items-center mb-4">
@@ -641,12 +622,13 @@ export default function HomePage() {
             account today and start exploring jobs and internships.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button className="bg-gradient-to-r from-teal-500 to-blue-500 hover:from-teal-600 hover:to-blue-600 text-white px-8 py-6 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all">
+            <Button asChild className="bg-gradient-to-r from-teal-500 to-blue-500 hover:from-teal-600 hover:to-blue-600 text-white px-8 py-6 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all">
               <Link href="/signup" className="flex items-center">
                 Create Free Account <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
             </Button>
             <Button
+              asChild
               variant="outline"
               className="border-2 border-teal-500 text-teal-600 hover:bg-teal-50 px-8 py-6 text-lg rounded-xl"
             >

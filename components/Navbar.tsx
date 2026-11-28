@@ -8,6 +8,7 @@ import { useSelector } from "react-redux"
 import { logout } from "@/redux/userSlice"
 import { useDispatch } from "react-redux"
 import Link from "next/link"
+import Image from "next/image"
 import { Menu, X, LogIn, Building, Briefcase, ChevronDown, GraduationCap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { RootState } from "@/redux/store"
 import { cn } from "@/lib/utils"
+import { resolveAvatar } from "@/lib/avatars"
 
 // Add this utility function at the top of your component (before the Navbar function)
 const throttle = (func: Function, delay: number) => {
@@ -84,9 +86,11 @@ export default function Navbar() {
           {/* Logo */}
           <Link
             href="/"
-            className="text-2xl font-bold bg-gradient-to-r from-teal-500 to-blue-600 bg-clip-text text-transparent"
+            aria-label="CareerOnDoor home"
+            className="flex items-center gap-2 text-2xl font-bold"
           >
-            COD
+            <Image src="/brand-icon.webp" alt="" width={32} height={32} unoptimized className="rounded-md" />
+            <span className="bg-gradient-to-r from-teal-500 to-blue-600 bg-clip-text text-transparent">COD</span>
           </Link>
 
           {/* Desktop Menu */}
@@ -112,7 +116,7 @@ export default function Navbar() {
                 <DropdownMenuTrigger asChild>
                   <button className="flex items-center space-x-2 rounded-full focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">
                     <Avatar className="h-9 w-9 border-2 border-teal-100 transition-all hover:border-teal-300">
-                      <AvatarImage src={user.avatar || undefined} alt={user.firstName || "User"} 
+                      <AvatarImage src={resolveAvatar(user.avatar)} alt={user.firstName || "User"}
                         className="select-none pointer-events-none"
                         draggable="false"
                         onContextMenu={(e) => e.preventDefault()}/>
@@ -199,7 +203,7 @@ export default function Navbar() {
                 onClick={handleNavigation}
               >
                 <Avatar className="h-10 w-10 border-2 border-teal-100">
-                  <AvatarImage src={user.avatar || undefined} alt={user.firstName || "User"} />
+                  <AvatarImage src={resolveAvatar(user.avatar)} alt={user.firstName || "User"} />
                   <AvatarFallback className="bg-gradient-to-r from-teal-500 to-blue-500 text-white">
                     {getUserInitials()}
                   </AvatarFallback>

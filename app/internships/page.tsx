@@ -112,7 +112,7 @@ export default function Internships() {
   }, [BASE_API_URL])
 
   // Fetch internships based on search params
-  const fetchInternships = useCallback(async () => {
+  const fetchInternships = useCallback(async (signal: AbortSignal) => {
     setLoading(true)
     setError(null)
 
@@ -143,7 +143,8 @@ export default function Internships() {
       queryParams.append("limit", "10") // 10 internships per page
 
       const response = await fetch(
-        `${BASE_API_URL}/api/internships${queryParams.toString() ? `?${queryParams.toString()}` : ""}`,
+        `${BASE_API_URL}/api/internships?${queryParams}`,
+        { signal },
       )
 
       if (!response.ok) {
@@ -151,14 +152,16 @@ export default function Internships() {
       }
 
       const data = await response.json()
+      if (signal.aborted) return
       setInternships(data.internships)
       setTotalInternships(data.totalInternships)
       setTotalPages(data.totalPages)
     } catch (err) {
+      if (signal.aborted) return
       setError((err as Error).message)
       setInternships([])
     } finally {
-      setLoading(false)
+      if (!signal.aborted) setLoading(false)
     }
   }, [BASE_API_URL, searchParams_])
 
@@ -245,7 +248,9 @@ export default function Internships() {
 
   // Fetch internships when URL params change
   useEffect(() => {
-    fetchInternships()
+    const controller = new AbortController()
+    void fetchInternships(controller.signal)
+    return () => controller.abort()
   }, [searchParams_, fetchInternships])
 
   // Fetch locations on component mount

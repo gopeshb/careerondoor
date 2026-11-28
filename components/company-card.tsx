@@ -1,6 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card"
 import { Building, Shield, Banknote, ExternalLink } from "lucide-react"
-import Image from "next/image"
 
 interface Company {
   _id: string
@@ -64,18 +63,7 @@ export function CompanyCard({ company }: CompanyCardProps) {
             </a>
           </div>
           <div className="bg-white rounded-full p-3 shadow-md h-16 w-16 flex items-center justify-center">
-            <Image
-              src={`https://logo.clearbit.com/${company.website?.replace("https://", "").replace("www.", "")}`}
-              alt={company.name}
-              width={40}
-              height={40}
-              className="object-contain"
-              unoptimized
-              onError={(e) => {
-                // Fallback for when logo doesn't load
-                ;(e.target as HTMLImageElement).src = `/placeholder.svg?height=40&width=40`
-              }}
-            />
+            <Building size={32} className="text-teal-600" aria-hidden="true" />
           </div>
         </div>
 

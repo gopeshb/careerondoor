@@ -10,15 +10,7 @@ import toast from "react-hot-toast"
 import { ArrowLeft, CheckCircle } from "lucide-react"
 import Link from "next/link"
 
-// 🔹 Public image URLs for avatars
-const avatarOptions = [
-  "https://firebasestorage.googleapis.com/v0/b/real-estate-315ad.appspot.com/o/avatar1.png?alt=media&token=6eb17688-bfa5-472c-8356-65c3e5296a44",
-  "https://firebasestorage.googleapis.com/v0/b/real-estate-315ad.appspot.com/o/avatar2.png?alt=media&token=cbe4077d-6818-461c-ae3f-46472512079e",
-  "https://firebasestorage.googleapis.com/v0/b/real-estate-315ad.appspot.com/o/avatar3.png?alt=media&token=f3ebfa01-e4c0-4348-bb06-3456eb0cabfe",
-  "https://firebasestorage.googleapis.com/v0/b/real-estate-315ad.appspot.com/o/avatar4.png?alt=media&token=ac54666d-1c46-4043-9dba-05eae19b8199",
-  "https://firebasestorage.googleapis.com/v0/b/real-estate-315ad.appspot.com/o/avatar5.png?alt=media&token=f032ff54-685b-49d8-8176-0ef6a99be218",
-  "https://firebasestorage.googleapis.com/v0/b/real-estate-315ad.appspot.com/o/avatar6.png?alt=media&token=c71d45b3-0e76-48bf-b143-9a9cd1e261ce",
-]
+import { avatarOptions } from "@/lib/avatars"
 
 // 🔹 Loading spinner component
 function LoadingSpinner() {
@@ -239,19 +231,23 @@ export default function SignUpPage() {
               <div className="space-y-3">
                 <Label>Select Avatar</Label>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
-                  {avatarOptions.map((avatar) => (
-                    <div
+                  {avatarOptions.map((avatar, index) => (
+                    <button
                       key={avatar}
+                      type="button"
+                      aria-label={`Avatar ${index + 1}`}
+                      aria-pressed={formData.avatar === avatar}
                       className={`relative rounded-full cursor-pointer transition-all duration-200 ${
                         formData.avatar === avatar ? "ring-2 ring-offset-2 ring-teal-500" : "hover:opacity-80"
                       }`}
                       onClick={() => handleAvatarSelect(avatar)}
                     >
                       <img
-                        src={avatar || "/placeholder.svg"}
-                        alt="Avatar"
-                        className="w-full h-auto rounded-full"
-                        onContextMenu={(e) => e.preventDefault()}
+                        src={avatar}
+                        alt=""
+                        width={128}
+                        height={128}
+                        className="aspect-square w-full rounded-full object-cover"
                       />
 
                       {formData.avatar === avatar && (
@@ -259,7 +255,7 @@ export default function SignUpPage() {
                           <CheckCircle className="h-4 w-4 text-white" />
                         </div>
                       )}
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>

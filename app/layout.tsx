@@ -5,7 +5,6 @@ import Footer from "@/components/Footer";
 import StoreProvider from "./StoreProvider";
 import { Toaster } from "react-hot-toast";
 import { GoogleAnalytics } from '@next/third-parties/google'
-import Script from "next/script";
 
 export const metadata: Metadata = {
   title: "CareerOnDoor - Your Gateway to Career Success",
@@ -26,9 +25,15 @@ export default function RootLayout({
       <head>
 
       <meta name="google-site-verification" content="KEEzMzycN6LOuzLZTQ6dPnuOKG5_xzDBWlB8DMmQhsU" />
+      {process.env.NODE_ENV === "production" && (
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9075132581085185"
+          crossOrigin="anonymous"
+        />
+      )}
       </head>
-      <body data-new-gr-c-s-check-loaded="14.1096.0"
-                         data-gr-ext-installed="">
+      <body>
                 
         <StoreProvider> 
         <Toaster
@@ -55,13 +60,7 @@ export default function RootLayout({
           <main>{children}</main>
           <Footer />
         </StoreProvider>
-        <Script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9075132581085185"
-          strategy="afterInteractive"
-          crossOrigin="anonymous"
-        />
-        <GoogleAnalytics gaId="G-CLNL55WT89" />
+        {process.env.NODE_ENV === "production" && <GoogleAnalytics gaId="G-CLNL55WT89" />}
       </body>
     </html>
   );

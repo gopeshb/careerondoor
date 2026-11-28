@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { toast } from "react-hot-toast"
 import { LogOut, Edit, Save, Loader2, ShieldCheck, Star, AlertCircle, X } from "lucide-react"
 import Link from "next/link"
+import { resolveAvatar } from "@/lib/avatars"
 
 type User = {
   id?: string // Allows id to be optional
@@ -271,7 +272,7 @@ const ProfilePage = () => {
                 <div className="w-24 h-24 rounded-full bg-gradient-to-r from-teal-400 to-blue-500 flex items-center justify-center text-white text-3xl font-bold overflow-hidden">
                   {user.avatar ? (
                     <img
-                      src={user.avatar || "/placeholder.svg"}
+                      src={resolveAvatar(user.avatar)}
                       alt={`${user.firstName} ${user.lastName}`}
                       className="w-full h-full object-cover"
                       onError={(e) => {

@@ -112,7 +112,7 @@ export default function Jobs() {
   }, [BASE_API_URL])
 
   // Fetch jobs based on search params
-  const fetchJobs = useCallback(async () => {
+  const fetchJobs = useCallback(async (signal: AbortSignal) => {
     setLoading(true)
     setError(null)
 
@@ -142,21 +142,23 @@ export default function Jobs() {
       queryParams.append("page", searchParams_.page.toString())
       queryParams.append("limit", "10") // 10 jobs per page
 
-      const response = await fetch(`${BASE_API_URL}/api/jobs${queryParams.toString() ? `?${queryParams.toString()}` : ""}`)
+      const response = await fetch(`${BASE_API_URL}/api/jobs?${queryParams}`, { signal })
 
       if (!response.ok) {
         throw new Error("Failed to fetch jobs")
       }
 
       const data = await response.json()
+      if (signal.aborted) return
       setJobs(data.jobs)
       setTotalJobs(data.totalJobs)
       setTotalPages(data.totalPages)
     } catch (err) {
+      if (signal.aborted) return
       setError((err as Error).message)
       setJobs([])
     } finally {
-      setLoading(false)
+      if (!signal.aborted) setLoading(false)
     }
   }, [BASE_API_URL, searchParams_])
 
@@ -243,7 +245,9 @@ export default function Jobs() {
 
   // Fetch jobs when URL params change
   useEffect(() => {
-    fetchJobs()
+    const controller = new AbortController()
+    void fetchJobs(controller.signal)
+    return () => controller.abort()
   }, [searchParams_, fetchJobs])
 
   // Fetch locations on component mount

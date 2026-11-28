@@ -10,11 +10,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Search, Star, Building, Shield, Banknote } from "lucide-react"
 import { CompanyCard } from "@/components/company-card"
 import { CompanySkeleton } from "@/components/company-skeleton"
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Pagination } from "swiper/modules";
-import "swiper/css";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
 
 // Define interfaces
 interface Company {
@@ -293,32 +288,13 @@ export default function Companies() {
                   <p className="text-gray-500 text-lg">No companies found in this category.</p>
                 </div>
               ) : (
-                <div className="w-full">
-                {/* Mobile: Swiper Carousel (1 card at a time) */}
-                <div className="block sm:hidden">
-                  <Swiper
-                    modules={[Pagination]}
-                    spaceBetween={10}
-                    slidesPerView={1} // Only 1 card visible at a time
-                    pagination={{ clickable: true }} // Shows dots below the slider
-                    loop
-                    className="w-full"
-                  >
-                    {companiesData[category.id].map((company) => (
-                      <SwiperSlide key={company._id} className="flex justify-center">
-                        <CompanyCard company={company} />
-                      </SwiperSlide>
-                    ))}
-                  </Swiper>
-                </div>
-          
-                {/* Desktop: Grid Layout */}
-                <div className="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible lg:grid-cols-4">
                   {companiesData[category.id].map((company) => (
-                    <CompanyCard key={company._id} company={company} />
+                    <div key={company._id} className="w-full shrink-0 snap-start">
+                      <CompanyCard company={company} />
+                    </div>
                   ))}
                 </div>
-              </div>
               )}
             </TabsContent>
           ))}
