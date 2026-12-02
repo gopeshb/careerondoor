@@ -38,7 +38,6 @@ interface CompanySelectorProps {
   onCompanySelect: (companyId: string) => void;
   hasError: boolean;
   errorMessage?: string;
-  baseUrl: string;
 }
 
 export default function CompanySelector({
@@ -46,7 +45,6 @@ export default function CompanySelector({
   onCompanySelect,
   hasError,
   errorMessage,
-  baseUrl,
 }: CompanySelectorProps) {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loadingCompanies, setLoadingCompanies] = useState(false);
@@ -70,7 +68,7 @@ export default function CompanySelector({
           limit: "100",
         }).toString();
 
-        const res = await fetch(`${baseUrl}/api/companies/names-and-ids?${queryParams}`);
+        const res = await fetch(`/api/companies/names-and-ids?${queryParams}`);
         if (!res.ok) throw new Error("Failed to fetch companies");
 
         const data: CompanyResponse = await res.json();
@@ -92,7 +90,7 @@ export default function CompanySelector({
         setLoadingCompanies(false);
       }
     },
-    [baseUrl],
+    [],
   );
 
   // Initial fetch
@@ -263,7 +261,6 @@ export default function CompanySelector({
         isOpen={addCompanyModalOpen}
         onClose={() => setAddCompanyModalOpen(false)}
         onCompanyAdded={handleCompanyAdded}
-        baseUrl={baseUrl}
       />
     </div>
   );

@@ -1,21 +1,12 @@
-"use client"
-
-import type React from "react"
-
-import { useState, useEffect, useCallback } from "react"
-import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { HomeJobSearch } from "@/components/home-job-search"
+import { HomeTopCompanies } from "@/components/home-top-companies"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import {
-  Search,
-  Star,
   ChevronRight,
   Code,
   Bug,
-  Users,
-  CheckCircle,
   ArrowRight,
   Cloud,
   GraduationCap,
@@ -23,16 +14,6 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
-
-// Company interface based on API response
-interface Company {
-  _id: string
-  name: string
-  website: string
-  avgRating: number
-  TotalReviews: number
-  verified: boolean
-}
 
 // Highlights data
 const highlights = [
@@ -65,19 +46,19 @@ const jobCategories = [
     name: "Software Development",
     icon: <Code className="h-6 w-6 text-teal-500" />,
     tags: ["Software Engineer", "Backend Developer", "Full Stack Developer"],
-    link: "/jobs?category=software-development",
+    link: "/jobs?keyword=developer",
   },
   {
     name: "Quality Assurance",
     icon: <Bug className="h-6 w-6 text-red-500" />,
     tags: ["Software Tester", "QA Engineer", "Automation Tester"],
-    link: "/jobs?category=quality-assurance",
+    link: "/jobs?keyword=QA",
   },
   {
     name: "Cloud & DevOps",
     icon: <Cloud className="h-6 w-6 text-blue-500" />,
     tags: ["DevOps Engineer", "Cloud Architect", "Site Reliability Engineer"],
-    link: "/jobs?category=cloud-devops",
+    link: "/jobs?keyword=devops",
   },
 ]
 
@@ -87,80 +68,27 @@ const internshipCategories = [
     name: "Software Development",
     icon: <Code className="h-6 w-6 text-purple-500" />,
     tags: ["Web Development", "Mobile App Development", "Backend Development"],
-    link: "/internships?category=software-development",
+    link: "/internships?keyword=development",
   },
   {
     name: "Data Science",
     icon: <GraduationCap className="h-6 w-6 text-green-500" />,
     tags: ["Data Analysis", "Machine Learning", "Data Visualization"],
-    link: "/internships?category=data-science",
+    link: "/internships?keyword=data",
   },
   {
     name: "Cybersecurity",
     icon: <Shield className="h-6 w-6 text-red-500" />, // Use a security-related icon
     tags: ["Network Security", "Ethical Hacking", "Cryptography"],
-    link: "/internships?category=cybersecurity",
+    link: "/internships?keyword=security",
   },
 ]
 
 export default function HomePage() {
-  const [searchQuery, setSearchQuery] = useState("")
-  const [topCompanies, setTopCompanies] = useState<Company[]>([])
-  const [loading, setLoading] = useState(true)
-  const router = useRouter()
-
-  // Get BASE_URL from environment variables
-  const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL
-
-  // Memoized fetch function to avoid recreating on each render
-  const fetchTopCompanies = useCallback(async () => {
-    try {
-      const response = await fetch(`${BASE_URL}/api/companies/top/rating`)
-      if (!response.ok) throw new Error("Failed to fetch top companies")
-      const data = await response.json()
-      setTopCompanies(data)
-    } catch (error) {
-      console.error("Error fetching top companies:", error)
-    } finally {
-      setLoading(false)
-    }
-  }, [BASE_URL])
-
-  // Fetch top companies from API
-  useEffect(() => {
-    fetchTopCompanies()
-  }, [fetchTopCompanies])
-
-  // Handle search form submission
-  const handleSearch = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault()
-      if (searchQuery.trim()) {
-        router.push(`/jobs?keyword=${encodeURIComponent(searchQuery)}`)
-      }
-    },
-    [searchQuery, router],
-  )
-
-  // Render star rating - memoized to avoid recreating on each render
-  const renderStarRating = useCallback((rating: number) => {
-    return (
-      <div className="flex items-center">
-        {[...Array(5)].map((_, i) => (
-          <Star
-            key={i}
-            className={`h-4 w-4 ${i < Math.floor(rating) ? "text-yellow-400 fill-yellow-400" : "text-gray-300"}`}
-          />
-        ))}
-        <span className="ml-1.5 text-sm font-medium">{rating.toFixed(1)}</span>
-      </div>
-    )
-  }, [])
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-white to-gray-50">
       {/* Hero Section */}
-      <div className="relative bg-gradient-to-r from-teal-400 to-blue-500 pt-24 pb-16 px-6  text-white overflow-hidden">
+      <div className="relative bg-gradient-to-r from-teal-400 to-blue-500 px-6 pb-12 pt-12 text-white md:pb-16 md:pt-20 overflow-hidden">
         {/* Background pattern */}
         <div className="absolute inset-0 opacity-10">
           <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/20"></div>
@@ -171,55 +99,26 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="flex flex-col md:flex-row items-center justify-between gap-8">
             <div className="md:w-1/2 space-y-6">
-              <Badge className="bg-white/20 text-white px-3 py-1 text-sm font-medium mb-2">
-                Find Your Dream Career
-              </Badge>
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight">
-                Discover Top Companies & Exciting Opportunities
+                Find your next job or internship
               </h1>
               <p className="text-lg md:text-xl opacity-90 max-w-xl">
-                Join thousands of professionals who use CareerOnDoor to find great jobs, internships, and companies with
-                authentic employee reviews.
+                Search by role or skill, and compare employers using employee reviews.
               </p>
 
-              <form onSubmit={handleSearch} className="relative max-w-xl">
-                <div className="flex gap-2 bg-white/10 backdrop-blur-sm p-2 rounded-lg">
-                  <Input
-                    type="text"
-                    placeholder="Search jobs, skills, or companies..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-white/90 border-0 placeholder:text-gray-500 text-gray-900 rounded-md"
-                  />
-                  <Button
-                    type="submit"
-                    className="bg-white font-semibold p-3 text-teal-600 hover:bg-white/90 flex items-center gap-2 px-4"
-                  >
-                    <Search size={18} /> Search
-                  </Button>
-                </div>
-              </form>
+              <HomeJobSearch />
 
               <div className="flex flex-wrap gap-2 pt-2">
                 <span className="text-white/80">Popular:</span>
-                <Badge
-                  className="bg-white/20 hover:bg-white/30 text-white cursor-pointer"
-                  onClick={() => router.push("/jobs?keyword=react")}
-                >
+                <Link href="/jobs?keyword=react" className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium text-white hover:bg-white/30">
                   React
-                </Badge>
-                <Badge
-                  className="bg-white/20 hover:bg-white/30 text-white cursor-pointer"
-                  onClick={() => router.push("/jobs?keyword=node")}
-                >
+                </Link>
+                <Link href="/jobs?keyword=node" className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium text-white hover:bg-white/30">
                   Node.js
-                </Badge>
-                <Badge
-                  className="bg-white/20 hover:bg-white/30 text-white cursor-pointer"
-                  onClick={() => router.push("/internships?keyword=data")}
-                >
+                </Link>
+                <Link href="/internships?keyword=data" className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium text-white hover:bg-white/30">
                   Data Science
-                </Badge>
+                </Link>
               </div>
             </div>
 
@@ -233,9 +132,6 @@ export default function HomePage() {
                   height={500}
                   priority
                   sizes="(min-width: 1100px) 500px, (min-width: 768px) 50vw, min(500px, calc(100vw - 48px))"
-                  onContextMenu={(e) => e.preventDefault()} // Disable right-click
-                  onDragStart={(e) => e.preventDefault()} // Disable drag
-                  style={{ pointerEvents: "none" }} // Disable interactions
                   className="relative rounded-lg shadow-2xl border border-white/20"
                 />
               </div>
@@ -473,114 +369,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {[...Array(4)].map((_, index) => (
-                <Card key={index} className="bg-white border border-gray-100 shadow-md animate-pulse">
-                  <CardContent className="p-6">
-                    <div className="flex items-center mb-4">
-                      <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
-                      <div className="ml-4 space-y-2">
-                        <div className="h-5 bg-gray-200 rounded w-24"></div>
-                        <div className="h-4 bg-gray-200 rounded w-32"></div>
-                      </div>
-                    </div>
-                    <div className="h-4 bg-gray-200 rounded w-full mt-4"></div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <div className="w-full">
-              {/* Mobile: swipeable cards */}
-              <div className="block sm:hidden">
-                <div className="flex w-full snap-x snap-mandatory gap-3 overflow-x-auto pb-4">
-                  {topCompanies.map((company) => (
-                   <div key={company._id} className="flex w-full shrink-0 snap-center justify-center">
-                   <Card className="bg-white border border-gray-200 mx-auto shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 rounded-xl overflow-hidden w-full max-w-xs cursor-pointer">
-                     <CardContent className="p-6">
-                       {/* Company Logo / Initial */}
-                       <div className="flex items-center mb-4">
-                         <div className="relative">
-                           <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center text-xl font-bold text-teal-600 overflow-hidden">
-                             {company.name.charAt(0).toUpperCase()}
-                           </div>
-                           {company.verified && (
-                             <div className="absolute -bottom-1 -right-1 bg-blue-500 rounded-full p-1">
-                               <CheckCircle className="h-4 w-4 text-white" />
-                             </div>
-                           )}
-                         </div>
-                         <div className="ml-4">
-                           <h3 className="font-semibold text-gray-900 text-lg group-hover:text-teal-600 transition-colors">
-                             {company.name}
-                           </h3>
-                           <div className="flex items-center text-yellow-500">
-                             {renderStarRating(company.avgRating)}
-                           </div>
-                         </div>
-                       </div>
-                 
-                       {/* Reviews & Engagement */}
-                       <div className="flex items-center justify-between text-gray-600 text-sm mt-4">
-                         <div className="flex items-center">
-                           <Users className="h-5 w-5 mr-1.5 text-gray-500" />
-                           <span className="font-medium">
-                             {company.TotalReviews} {company.TotalReviews === 1 ? "Review" : "Reviews"}
-                           </span>
-                         </div>
-                       </div>
-                     </CardContent>
-                   </Card>
-                 </div>
-                 
-                  ))}
-                </div>
-              </div>
-
-              {/* Desktop: Grid Layout */}
-              <div className="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {topCompanies.map((company) => (
-               
-                    <Card key={company._id} className="bg-white border border-gray-200 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 rounded-xl overflow-hidden w-full cursor-pointer">
-                      <CardContent className="p-6">
-                        {/* Company Logo / Initial */}
-                        <div className="flex items-center mb-4">
-                          <div className="relative">
-                            <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center text-xl font-bold text-teal-600 overflow-hidden">
-                              {company.name.charAt(0).toUpperCase()}
-                            </div>
-                            {company.verified && (
-                              <div className="absolute -bottom-1 -right-1 bg-blue-500 rounded-full p-1">
-                                <CheckCircle className="h-4 w-4 text-white" />
-                              </div>
-                            )}
-                          </div>
-                          <div className="ml-4">
-                            <h3 className="font-semibold text-gray-900 text-lg group-hover:text-teal-600 transition-colors">
-                              {company.name}
-                            </h3>
-                            <div className="flex items-center text-yellow-500">
-                              {renderStarRating(company.avgRating)}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Reviews & Engagement */}
-                        <div className="flex items-center justify-between text-gray-600 text-sm mt-4">
-                          <div className="flex items-center">
-                            <Users className="h-5 w-5 mr-1.5 text-gray-500" />
-                            <span className="font-medium">
-                              {company.TotalReviews} {company.TotalReviews === 1 ? "Review" : "Reviews"}
-                            </span>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                ))}
-              </div>
-            </div>
-          )}
+          <HomeTopCompanies />
         </div>
       </div>
 

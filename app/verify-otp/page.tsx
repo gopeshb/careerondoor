@@ -8,22 +8,17 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
-import { ArrowLeft, KeyRound, CheckCircle, RefreshCw, AlertCircle } from "lucide-react"
+import { ArrowLeft, KeyRound, RefreshCw, AlertCircle } from "lucide-react"
 import toast from "react-hot-toast"
 import Link from "next/link"
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
-
-// Loading Spinner Component
-function LoadingSpinner() {
-  return <div className="w-5 h-5 border-4 border-t-teal-500 border-white/30 rounded-full animate-spin mx-auto"></div>
-}
 
 export default function VerifyOtpPage() {
   const [otp, setOtp] = useState("")
   const [loading, setLoading] = useState(false)
   const [resendLoading, setResendLoading] = useState(false)
   const [resendTimer, setResendTimer] = useState(0)
+  const [resendUntil, setResendUntil] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
   const router = useRouter()
@@ -41,6 +36,7 @@ export default function VerifyOtpPage() {
   // Handle OTP verification submission
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (loading || resendLoading || !email) return
     setError(null)
 
     // Validate OTP
@@ -54,26 +50,21 @@ export default function VerifyOtpPage() {
       return
     }
 
-    if (!email) {
-      setError("Email is missing. Please go back to sign up.")
-      return
-    }
-
-    if (loading) return
     setLoading(true)
 
     try {
-      const response = await fetch(`${BASE_URL}/auth/verify-otp`, {
+      const response = await fetch(`/auth/verify-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, otp }),
         credentials: "include",
+        signal: AbortSignal.timeout(30_000),
       })
 
-      const data = await response.json()
+      const data = await response.json().catch(() => null)
 
-      if (!response.ok) {
-        throw new Error(data.message || "OTP verification failed")
+      if (!response.ok || !data?.user) {
+        throw new Error(data?.message || "Could not verify the code. Try again.")
       }
 
       // Store user data in Redux after successful verification
@@ -81,73 +72,63 @@ export default function VerifyOtpPage() {
 
       toast.success("Account verified successfully!")
 
-      // Redirect after a short delay to allow the toast to be seen
-      setTimeout(() => {
-        router.push("/")
-      }, 1500)
-    } catch (error: any) {
-      setError(error.message || "Verification failed. Please try again.")
-      toast.error(error.message || "Verification failed")
-    } finally {
+      router.replace("/")
+      return
+    } catch (error) {
+      setError(error instanceof Error && error.name !== "TimeoutError"
+        ? error.message : "Verification timed out. Try again.")
       setLoading(false)
     }
   }
 
   // Handle resend OTP
   const handleResendOTP = async () => {
-    if (resendLoading || resendTimer > 0) return
-
-    if (!email) {
-      setError("Email is missing. Please go back to sign up.")
-      return
-    }
+    if (loading || resendLoading || resendTimer > 0 || !email) return
 
     setResendLoading(true)
     setError(null)
 
     try {
-      const response = await fetch(`${BASE_URL}/auth/resend-otp`, {
+      const response = await fetch(`/auth/resend-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
+        signal: AbortSignal.timeout(30_000),
       })
 
-      const data = await response.json()
+      const data = await response.json().catch(() => null)
 
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to resend OTP")
+      if (!response.ok || !data?.success) {
+        const retryAfter = Number(response.headers.get("Retry-After"))
+        if (response.status === 429 && retryAfter > 0) {
+          setResendTimer(retryAfter)
+          setResendUntil(Date.now() + retryAfter * 1000)
+        }
+        throw new Error(data?.message || "Could not send a new code. Try again.")
       }
 
-      toast.success("New OTP sent to your email!")
-      setResendTimer(60) // Start 60 second countdown
-    } catch (error: any) {
-      setError(error.message || "Failed to resend OTP. Please try again.")
-      toast.error(error.message || "Failed to resend OTP")
+      setResendTimer(60)
+      setResendUntil(Date.now() + 60_000)
+      toast.success("Verification code sent.")
+    } catch (error) {
+      setError(error instanceof Error && error.name !== "TimeoutError"
+        ? error.message : "Sending a new code timed out. Try again.")
     } finally {
       setResendLoading(false)
     }
   }
 
-  // Countdown timer for resend OTP
   useEffect(() => {
-    if (resendTimer <= 0) return
+    if (!resendUntil) return
 
     const interval = setInterval(() => {
-      setResendTimer((prev) => prev - 1)
+      const remaining = Math.max(0, Math.ceil((resendUntil - Date.now()) / 1000))
+      setResendTimer(remaining)
+      if (remaining === 0) clearInterval(interval)
     }, 1000)
 
     return () => clearInterval(interval)
-  }, [resendTimer])
-
-  // Redirect if email is missing
-  useEffect(() => {
-    if (!email && typeof window !== "undefined") {
-      toast.error("Email is missing. Redirecting to sign up...")
-      setTimeout(() => {
-        router.push("/signup")
-      }, 2000)
-    }
-  }, [email, router])
+  }, [resendUntil])
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-white to-gray-100">
@@ -164,7 +145,7 @@ export default function VerifyOtpPage() {
 
           <h1 className="text-4xl md:text-5xl font-bold mb-4 text-center">Verify Your Account</h1>
           <p className="text-lg md:text-xl opacity-90 max-w-2xl mx-auto text-center">
-            We've sent a verification code to your email. Please enter it below to complete your registration.
+            Confirm your email address to finish signing up.
           </p>
         </div>
 
@@ -194,12 +175,12 @@ export default function VerifyOtpPage() {
                   We've sent a 6-digit code to <span className="font-medium text-teal-600">{email}</span>
                 </>
               ) : (
-                "Please enter the verification code sent to your email"
+                "Return to sign up to request a verification code."
               )}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form className="space-y-6" onSubmit={handleSubmit} aria-busy={loading || resendLoading}>
               <div className="space-y-2">
                 <Label htmlFor="otp" className="text-sm font-medium">
                   Verification Code
@@ -208,6 +189,10 @@ export default function VerifyOtpPage() {
                   id="otp"
                   type="text"
                   inputMode="numeric"
+                  autoComplete="one-time-code"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "otp-error" : undefined}
+                  disabled={loading || resendLoading || !email}
                   pattern="[0-9]*"
                   maxLength={6}
                   placeholder="Enter 6-digit code"
@@ -218,7 +203,7 @@ export default function VerifyOtpPage() {
                 />
 
                 {error && (
-                  <div className="flex items-start mt-1.5 text-red-500 text-sm">
+                  <div id="otp-error" role="alert" className="flex items-start mt-1.5 text-red-700 text-sm">
                     <AlertCircle className="h-4 w-4 mr-1.5 mt-0.5 flex-shrink-0" />
                     <span>{error}</span>
                   </div>
@@ -227,10 +212,10 @@ export default function VerifyOtpPage() {
 
               <Button
                 type="submit"
-                disabled={loading || otp.length !== 6}
+                disabled={!email || loading || resendLoading || otp.length !== 6}
                 className="w-full bg-gradient-to-r from-teal-500 to-blue-500 hover:from-teal-600 hover:to-blue-600 text-white py-2 rounded-lg shadow-md disabled:opacity-70 disabled:cursor-not-allowed h-11"
               >
-                {loading ? <LoadingSpinner /> : "Verify Account"}
+                {loading ? "Verifying…" : "Verify account"}
               </Button>
             </form>
 
@@ -239,8 +224,8 @@ export default function VerifyOtpPage() {
                 Didn't receive the code?{" "}
                 <button
                   onClick={handleResendOTP}
-                  disabled={resendLoading || resendTimer > 0}
-                  className={`text-teal-600 font-medium hover:underline flex items-center justify-center mx-auto mt-1 ${resendLoading || resendTimer > 0 ? "opacity-70 cursor-not-allowed" : ""}`}
+                  disabled={!email || loading || resendLoading || resendTimer > 0}
+                  className={`text-teal-600 font-medium hover:underline flex items-center justify-center mx-auto mt-1 ${!email || loading || resendLoading || resendTimer > 0 ? "opacity-70 cursor-not-allowed" : ""}`}
                 >
                   {resendLoading ? (
                     <>
@@ -261,12 +246,6 @@ export default function VerifyOtpPage() {
           </CardContent>
         </Card>
 
-        <div className="mt-6 text-center">
-          <div className="flex items-center justify-center text-sm text-gray-500">
-            <CheckCircle className="h-4 w-4 text-teal-500 mr-2" />
-            <span>Your information is secure and encrypted</span>
-          </div>
-        </div>
       </div>
     </div>
   )

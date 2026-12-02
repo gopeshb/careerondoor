@@ -1,18 +1,18 @@
 "use client"; 
+import { useEffect } from "react";
 import { Provider } from "react-redux";
-import { PersistGate } from "redux-persist/integration/react";
-import { store, persistor } from "../redux/store";
+import { startSessionPersistence, store } from "../redux/store";
 import TokenWatcher from "./TokenWatcher";
 
 export default function StoreProvider({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    startSessionPersistence();
+  }, []);
+
   return (
     <Provider store={store}>
-      <PersistGate loading={null} persistor={persistor}>
-        <>
-        <TokenWatcher/>
-        {children}
-        </>
-      </PersistGate>
+      <TokenWatcher />
+      {children}
     </Provider>
   );
 }

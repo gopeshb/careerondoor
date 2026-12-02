@@ -20,6 +20,14 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Backend connection
+
+Set `BACKEND_URL` to the Express service origin when building or starting Next.js.
+The existing `NEXT_PUBLIC_BASE_URL` value is accepted as a fallback. The
+browser uses relative `/auth/*` and `/api/*` URLs so the session cookie
+belongs to the frontend site. Set the backend's `FRONTEND_URL` to the
+public frontend origin when deploying.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

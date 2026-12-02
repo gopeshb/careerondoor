@@ -102,7 +102,6 @@ const formatLocation = (country: string, cities: string[], remote: boolean) => {
 }
 
 export default function InternshipsVerifyPage() {
-  const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL
   const [internships, setInternships] = useState<Internship[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
@@ -114,7 +113,7 @@ export default function InternshipsVerifyPage() {
   const fetchInternships = useCallback(async () => {
     setLoading(true)
     try {
-      const response = await fetch(`${BASE_URL}/api/internships/verify`, {
+      const response = await fetch(`/api/internships/verify`, {
         credentials: "include", // Include cookies for auth
       })
 
@@ -128,7 +127,7 @@ export default function InternshipsVerifyPage() {
     } finally {
       setLoading(false)
     }
-  }, [BASE_URL])
+  }, [])
 
   useEffect(() => {
     fetchInternships()
@@ -139,7 +138,7 @@ export default function InternshipsVerifyPage() {
     async (internshipId: string) => {
       setProcessingInternship(internshipId)
       try {
-        const response = await fetch(`${BASE_URL}/api/internships/${internshipId}/verify`, {
+        const response = await fetch(`/api/internships/${internshipId}/verify`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
@@ -159,7 +158,7 @@ export default function InternshipsVerifyPage() {
         setProcessingInternship(null)
       }
     },
-    [BASE_URL],
+    [],
   )
 
   // Delete internship
@@ -167,7 +166,7 @@ export default function InternshipsVerifyPage() {
     async (internshipId: string) => {
       setProcessingInternship(internshipId)
       try {
-        const response = await fetch(`${BASE_URL}/api/internships/${internshipId}`, {
+        const response = await fetch(`/api/internships/${internshipId}`, {
           method: "DELETE",
           credentials: "include",
         })
@@ -185,7 +184,7 @@ export default function InternshipsVerifyPage() {
         setProcessingInternship(null)
       }
     },
-    [BASE_URL],
+    [],
   )
 
   // Filter internships based on search query

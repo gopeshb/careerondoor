@@ -13,7 +13,6 @@ import {  toast } from "react-hot-toast"
 import { ArrowLeft, Star, StarHalf, Briefcase, Shield, DollarSign, Building2, Loader2 } from "lucide-react"
 import Link from "next/link"
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
 
 interface Review {
   _id: string
@@ -46,7 +45,7 @@ export default function EditReviewPage({ params }: { params:Promise<Params> }) {
     const fetchReview = async () => {
       setLoading(true)
       try {
-        const response = await fetch(`${BASE_URL}/api/reviews/${id}`, {
+        const response = await fetch(`/api/reviews/${id}`, {
           credentials: "include", // Include cookies for auth
         })
 
@@ -93,7 +92,7 @@ export default function EditReviewPage({ params }: { params:Promise<Params> }) {
     setSubmitting(true)
 
     try {
-      const response = await fetch(`${BASE_URL}/api/reviews/${id}`, {
+      const response = await fetch(`/api/reviews/${id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",

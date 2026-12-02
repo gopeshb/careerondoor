@@ -18,7 +18,6 @@ function LoadingSpinner() {
 }
 
 export default function SignUpPage() {
-  const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -91,7 +90,7 @@ export default function SignUpPage() {
     setLoading(true)
 
     try {
-      const response = await fetch(`${BASE_URL}/auth/register`, {
+      const response = await fetch(`/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
@@ -101,9 +100,9 @@ export default function SignUpPage() {
 
       if (!response.ok) {
         // More specific error handling
-        if (data.error === "email_exists") {
+        if (data.code === "USER_EXISTS") {
           toast.error("This email is already registered. Please use a different email.")
-        } else if (data.error === "username_exists") {
+        } else if (data.code === "USERNAME_TAKEN") {
           toast.error("This username is already taken. Please choose another one.")
         } else {
           toast.error(data.message || "Registration failed!")
@@ -112,7 +111,7 @@ export default function SignUpPage() {
       }
 
       toast.success("OTP sent to your email!")
-      router.push(`/verify-otp?email=${formData.email}`)
+      router.push(`/verify-otp?email=${encodeURIComponent(formData.email.trim().toLowerCase())}`)
     } catch (error: any) {
       console.error("Registration error:", error)
       toast.error(error.message || "Server error! Please try again.")

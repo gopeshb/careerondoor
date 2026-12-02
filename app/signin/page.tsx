@@ -3,45 +3,43 @@
 import { useState, ChangeEvent, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
+import { signInReturnPath } from "@/lib/sign-in-return-path";
 import { loginSuccess } from "@/redux/userSlice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, Lock, Mail } from 'lucide-react';
 import toast from "react-hot-toast";
 import Link from "next/link";
 
 
-// 🔹 Loading spinner component
-function LoadingSpinner() {
-  return <div className="w-5 h-5 border-4 border-t-teal-500 border-white/30 rounded-full animate-spin mx-auto"></div>;
-}
-
 export default function SignInPage() {
-  const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const router = useRouter();
   const dispatch = useDispatch();
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    setErrorMessage("");
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!formData.email || !formData.password) {
-      toast.error("Email and password required!");
+      setErrorMessage("Enter your email and password.");
       return;
     }
 
     if (loading) return; // Prevent multiple clicks
+    setErrorMessage("");
     setLoading(true);
 
     try {
-      const response = await fetch(`${BASE_URL}/auth/login`, {
+      const response = await fetch(`/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
@@ -58,9 +56,9 @@ export default function SignInPage() {
       dispatch(loginSuccess(data.user));
 
       toast.success("Login successful!");
-      router.push("/");
+      router.replace(signInReturnPath(window.location.search));
     } catch (error: any) {
-      toast.error(error.message || "Server error! Please try again.");
+      setErrorMessage(error.message || "Could not sign in. Try again.");
     } finally {
       setLoading(false);
     }
@@ -81,7 +79,7 @@ export default function SignInPage() {
           
           <h1 className="text-4xl md:text-5xl font-bold mb-4 text-center">Welcome Back</h1>
           <p className="text-lg md:text-xl opacity-90 max-w-2xl mx-auto text-center">
-            Sign in to access your personalized job recommendations and saved companies.
+            Sign in to manage your CareerOnDoor account.
           </p>
         </div>
 
@@ -98,16 +96,10 @@ export default function SignInPage() {
       </div>
 
       {/* Sign In Form Section */}
-      <div className="max-w-md mx-auto py-8 -mt-6 relative z-10 ">
+      <div className="max-w-md mx-auto px-4 py-8 -mt-6 relative z-10">
         <Card className="border-0 shadow-lg p-2 py-3">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-center">Sign In</CardTitle>
-            <CardDescription className="text-center">
-              Enter your credentials to access your account
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form className="space-y-4" onSubmit={handleSubmit}>
+          <CardContent className="pt-4">
+            <form className="space-y-4" onSubmit={handleSubmit} aria-busy={loading}>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <div className="relative">
@@ -115,7 +107,8 @@ export default function SignInPage() {
                   <Input 
                     id="email"
                     type="email" 
-                    name="email" 
+                    name="email"
+                    autoComplete="username"
                     placeholder="you@example.com" 
                     required 
                     onChange={handleChange}
@@ -136,7 +129,8 @@ export default function SignInPage() {
                   <Input 
                     id="password"
                     type="password" 
-                    name="password" 
+                    name="password"
+                    autoComplete="current-password"
                     placeholder="••••••••" 
                     required 
                     onChange={handleChange}
@@ -145,12 +139,13 @@ export default function SignInPage() {
                 </div>
               </div>
 
+              {errorMessage && <p role="alert" className="text-sm text-red-700">{errorMessage}</p>}
               <Button
                 type="submit"
                 disabled={loading}
                 className="w-full bg-gradient-to-r from-teal-500 to-blue-500 hover:from-teal-600 hover:to-blue-600 text-white py-2 rounded-lg shadow-md disabled:opacity-70 disabled:cursor-not-allowed h-11"
               >
-                {loading ? <LoadingSpinner /> : "Sign In"}
+                {loading ? "Signing in…" : "Sign in"}
               </Button>
             </form>
 

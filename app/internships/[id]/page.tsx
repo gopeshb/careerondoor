@@ -131,7 +131,6 @@ export default function InternshipDetailPage() {
   const [shareOpen, setShareOpen] = useState(false)
   const [showVerificationAlert, setShowVerificationAlert] = useState(true)
   const [applyClicked, setApplyClicked] = useState(false)
-  const BASE_API_URL = process.env.NEXT_PUBLIC_BASE_URL
   const internshipUrlRef = useRef<string>("")
 
   useEffect(() => {
@@ -143,7 +142,7 @@ export default function InternshipDetailPage() {
     const fetchInternshipDetails = async () => {
       setLoading(true)
       try {
-        const response = await fetch(`${BASE_API_URL}/api/internships/${params.id}`)
+        const response = await fetch(`/api/internships/${params.id}`)
         if (!response.ok) {
           if (response.status === 404) {
             throw new Error("Internship not found")
@@ -162,7 +161,7 @@ export default function InternshipDetailPage() {
     if (params.id) {
       fetchInternshipDetails()
     }
-  }, [params.id, BASE_API_URL])
+  }, [params.id])
 
   const handleShare = (platform: string) => {
     const url = internshipUrlRef.current

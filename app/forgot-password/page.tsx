@@ -11,7 +11,6 @@ import toast from "react-hot-toast"
 import Link from "next/link"
 
 export default function ForgotPasswordPage() {
-  const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL
   const [email, setEmail] = useState("")
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
@@ -42,7 +41,7 @@ export default function ForgotPasswordPage() {
     setLoading(true)
 
     try {
-      const response = await fetch(`${BASE_URL}/auth/forgot-password`, {
+      const response = await fetch(`/auth/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),

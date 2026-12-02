@@ -20,7 +20,6 @@ import {
 import type { RootState } from "@/redux/store"
 import { toast } from "react-hot-toast"
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL
 
 interface Review {
   _id: string
@@ -48,6 +47,8 @@ export default function UserReviews() {
 
   const user = useSelector((state: RootState) => state.user.user)
 
+  const sessionReady = useSelector((state: RootState) => state._persist?.rehydrated)
+
   const fetchReviews = useCallback(async () => {
     setLoading(true)
     try {
@@ -57,7 +58,7 @@ export default function UserReviews() {
         return
       }
 
-      const response = await fetch(`${BASE_URL}/api/reviews?userId=${user.id}`, {
+      const response = await fetch(`/api/reviews?userId=${user.id}`, {
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
@@ -92,8 +93,8 @@ export default function UserReviews() {
   }, [user, router])
 
   useEffect(() => {
-    fetchReviews()
-  }, [fetchReviews])
+    if (sessionReady) void fetchReviews()
+  }, [fetchReviews, sessionReady])
 
   const handleDeleteClick = useCallback((reviewId: string) => {
     setDeleteReviewId(reviewId)
@@ -106,7 +107,7 @@ export default function UserReviews() {
     setIsDeleting(true)
 
     try {
-      const response = await fetch(`${BASE_URL}/api/reviews/${deleteReviewId}`, {
+      const response = await fetch(`/api/reviews/${deleteReviewId}`, {
         method: "DELETE",
         credentials: "include",
         headers: {

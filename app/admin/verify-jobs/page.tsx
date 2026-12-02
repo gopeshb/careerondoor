@@ -111,7 +111,6 @@ const formatLocation = (country: string, cities: string[], remote: boolean) => {
 }
 
 export default function JobsVerifyPage() {
-  const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
@@ -123,7 +122,7 @@ export default function JobsVerifyPage() {
   const fetchJobs = useCallback(async () => {
     setLoading(true)
     try {
-      const response = await fetch(`${BASE_URL}/api/jobs/verify`, {
+      const response = await fetch(`/api/jobs/verify`, {
         credentials: "include", // Include cookies for auth
       })
 
@@ -138,7 +137,7 @@ export default function JobsVerifyPage() {
     } finally {
       setLoading(false)
     }
-  }, [BASE_URL])
+  }, [])
 
   useEffect(() => {
     fetchJobs()
@@ -149,7 +148,7 @@ export default function JobsVerifyPage() {
     async (jobId: string) => {
       setProcessingJob(jobId)
       try {
-        const response = await fetch(`${BASE_URL}/api/jobs/${jobId}/verify`, {
+        const response = await fetch(`/api/jobs/${jobId}/verify`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
@@ -169,7 +168,7 @@ export default function JobsVerifyPage() {
         setProcessingJob(null)
       }
     },
-    [BASE_URL],
+    [],
   )
 
   // Delete job
@@ -177,7 +176,7 @@ export default function JobsVerifyPage() {
     async (jobId: string) => {
       setProcessingJob(jobId)
       try {
-        const response = await fetch(`${BASE_URL}/api/jobs/${jobId}`, {
+        const response = await fetch(`/api/jobs/${jobId}`, {
           method: "DELETE",
           credentials: "include",
         })
@@ -195,7 +194,7 @@ export default function JobsVerifyPage() {
         setProcessingJob(null)
       }
     },
-    [BASE_URL],
+    [],
   )
 
   // Filter jobs based on search query

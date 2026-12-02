@@ -23,7 +23,11 @@ export const store = configureStore({
     }),
 });
 
-export const persistor = persistStore(store);
+let persistor: ReturnType<typeof persistStore> | undefined;
+
+export function startSessionPersistence() {
+  persistor ??= persistStore(store);
+}
 
 // TypeScript types
 export type RootState = ReturnType<typeof store.getState>;

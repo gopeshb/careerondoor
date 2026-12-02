@@ -32,135 +32,109 @@ interface CompanyCategory {
 }
 
 
+const categories: CompanyCategory[] = [
+  {
+    id: "rating",
+    title: "Top Rated",
+    endpoint: "/top/rating",
+    icon: <Star className="h-5 w-5 text-yellow-500" />,
+    description: "Companies with the highest overall ratings",
+  },
+  {
+    id: "salary",
+    title: "Best Salary",
+    endpoint: "/top/salary",
+    icon: <Banknote className="h-5 w-5 text-green-500" />,
+    description: "Companies offering the most competitive compensation",
+  },
+  {
+    id: "job-security",
+    title: "Job Security",
+    endpoint: "/top/job-security",
+    icon: <Shield className="h-5 w-5 text-blue-500" />,
+    description: "Companies with the highest job security ratings",
+  },
+  {
+    id: "work-environment",
+    title: "Work Environment",
+    endpoint: "/top/work-environment",
+    icon: <Building className="h-5 w-5 text-purple-500" />,
+    description: "Companies with the best workplace culture",
+  },
+]
+
+
 export default function Companies() {
-  const BASE_API_URL = `${process.env.NEXT_PUBLIC_BASE_URL}/api/companies`
+  const BASE_API_URL = `/api/companies`
   const [search, setSearch] = useState<string>("")
   const [activeTab, setActiveTab] = useState<string>("rating")
   const [searchResults, setSearchResults] = useState<Company[]>([])
   const [searchLoading, setSearchLoading] = useState<boolean>(false)
   const [searchError, setSearchError] = useState<string | null>(null)
-  const [companiesData, setCompaniesData] = useState<Record<string, Company[]>>({
-    rating: [],
-    salary: [],
-    "job-security": [],
-    "work-environment": [],
-  })
-  const [loading, setLoading] = useState<Record<string, boolean>>({
-    rating: true,
-    salary: true,
-    "job-security": true,
-    "work-environment": true,
-  })
-  const [error, setError] = useState<Record<string, string | null>>({
-    rating: null,
-    salary: null,
-    "job-security": null,
-    "work-environment": null,
-  })
+  const [companiesData, setCompaniesData] = useState<Partial<Record<string, Company[]>>>({})
+  const [error, setError] = useState<Record<string, string | null>>({})
+  const [categoryRetry, setCategoryRetry] = useState(0)
+  const [searchRetry, setSearchRetry] = useState(0)
+  const [requestedSearch, setRequestedSearch] = useState("")
   const router = useRouter()
 
-  const categories: CompanyCategory[] = [
-    {
-      id: "rating",
-      title: "Top Rated",
-      endpoint: "/top/rating",
-      icon: <Star className="h-5 w-5 text-yellow-500" />,
-      description: "Companies with the highest overall ratings",
-    },
-    {
-      id: "salary",
-      title: "Best Salary",
-      endpoint: "/top/salary",
-      icon: <Banknote className="h-5 w-5 text-green-500" />,
-      description: "Companies offering the most competitive compensation",
-    },
-    {
-      id: "job-security",
-      title: "Job Security",
-      endpoint: "/top/job-security",
-      icon: <Shield className="h-5 w-5 text-blue-500" />,
-      description: "Companies with the highest job security ratings",
-    },
-    {
-      id: "work-environment",
-      title: "Work Environment",
-      endpoint: "/top/work-environment",
-      icon: <Building className="h-5 w-5 text-purple-500" />,
-      description: "Companies with the best workplace culture",
-    },
-  ]
+  const searchTerm = search.trim()
+  const activeEndpoint = categories.find(category => category.id === activeTab)?.endpoint
+  const hasActiveData = companiesData[activeTab] !== undefined
 
-  const fetchCompanies = async (category: string) => {
-    setLoading((prev) => ({ ...prev, [category]: true }))
-    try {
-      const response = await fetch(`${BASE_API_URL}${categories.find((c) => c.id === category)?.endpoint}`)
-      if (!response.ok) throw new Error(`Failed to fetch ${category} companies`)
-      const data: Company[] = await response.json()
-      setCompaniesData((prev) => ({ ...prev, [category]: data }))
-      setError((prev) => ({ ...prev, [category]: null }))
-    } catch (err) {
-      setError((prev) => ({ ...prev, [category]: (err as Error).message }))
-    } finally {
-      setLoading((prev) => ({ ...prev, [category]: false }))
-    }
-  }
+  useEffect(() => {
+    if (!activeEndpoint || hasActiveData) return
+    const controller = new AbortController()
+    setError(previous => ({ ...previous, [activeTab]: null }))
 
-  // Search companies function
-  const searchCompanies = async (query: string) => {
-    if (!query.trim()) {
-      setSearchResults([])
-      return
-    }
+    void fetch(BASE_API_URL + activeEndpoint, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Could not load companies.")
+        return response.json()
+      })
+      .then((data: Company[]) => {
+        if (!controller.signal.aborted) setCompaniesData(previous => ({ ...previous, [activeTab]: data }))
+      })
+      .catch((failure: Error) => {
+        if (!controller.signal.aborted) setError(previous => ({ ...previous, [activeTab]: failure.message }))
+      })
+    return () => controller.abort()
+  }, [BASE_API_URL, activeEndpoint, activeTab, categoryRetry, hasActiveData])
 
+  useEffect(() => {
+    if (searchTerm.length < 2 || searchTerm === requestedSearch) return
+    const timeout = setTimeout(() => setRequestedSearch(searchTerm), 350)
+    return () => clearTimeout(timeout)
+  }, [requestedSearch, searchTerm])
+
+  useEffect(() => {
+    if (searchTerm.length < 2 || searchTerm !== requestedSearch) return
+    const controller = new AbortController()
     setSearchLoading(true)
     setSearchError(null)
+    const query = new URLSearchParams({ search: requestedSearch })
+    void fetch(BASE_API_URL + "?" + query, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Could not search companies.")
+        return response.json()
+      })
+      .then((data: Company[]) => {
+        if (!controller.signal.aborted) setSearchResults(data)
+      })
+      .catch((failure: Error) => {
+        if (!controller.signal.aborted) setSearchError(failure.message)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSearchLoading(false)
+      })
+    return () => controller.abort()
+  }, [BASE_API_URL, requestedSearch, searchRetry, searchTerm])
 
-    try {
-      const response = await fetch(`${BASE_API_URL}?search=${encodeURIComponent(query)}`)
-      if (!response.ok) throw new Error("Failed to search companies")
-      const data: Company[] = await response.json()
-      setSearchResults(data)
-    } catch (err) {
-      setSearchError((err as Error).message)
-      setSearchResults([])
-    } finally {
-      setSearchLoading(false)
-    }
-  }
-
-  // Handle search input change with debounce
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (search.trim().length >= 2) {
-        searchCompanies(search)
-      } else {
-        setSearchResults([])
-      }
-    }, 500)
-
-    return () => clearTimeout(timer)
-  }, [search])
-
-  useEffect(() => {
-    // Fetch data for all categories on initial load
-    categories.forEach((category) => {
-      fetchCompanies(category.id)
-    })
-  }, [])
-
-  const handleTabChange = (value: string) => {
-    setActiveTab(value)
-    // If we haven't loaded this category yet, fetch it
-    if (companiesData[value].length === 0 && !loading[value]) {
-      fetchCompanies(value)
-    }
-  }
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (search.trim().length >= 2) {
-      searchCompanies(search)
-    }
+  function handleSearch(event: React.FormEvent) {
+    event.preventDefault()
+    if (searchTerm.length < 2) return
+    if (searchTerm === requestedSearch && searchError) setSearchRetry(count => count + 1)
+    setRequestedSearch(searchTerm)
   }
 
   return (
@@ -178,6 +152,8 @@ export default function Companies() {
               <Input
                 type="text"
                 placeholder="Search companies by name..."
+                aria-label="Search companies"
+                maxLength={120}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full bg-white/90 border-0 placeholder:text-gray-500 text-gray-900 rounded-md"
@@ -216,11 +192,11 @@ export default function Companies() {
 
       {/* Search Results Section */}
       <div className="max-w-7xl mx-auto px-8 py-12">
-        {search.trim().length >= 2 && (
+        {searchTerm.length >= 2 && (
           <div className="mb-16">
             <h2 className="text-2xl font-bold text-gray-900 mb-6">Search Results</h2>
 
-            {searchLoading ? (
+            {searchLoading || searchTerm !== requestedSearch ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[...Array(4)].map((_, index) => (
                   <CompanySkeleton key={index} />
@@ -228,7 +204,8 @@ export default function Companies() {
               </div>
             ) : searchError ? (
               <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-                Error: {searchError}
+                <p role="alert">{searchError}</p>
+                <Button className="mt-2" variant="outline" onClick={() => setSearchRetry(count => count + 1)}>Try again</Button>
               </div>
             ) : searchResults.length === 0 ? (
               <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
@@ -246,7 +223,7 @@ export default function Companies() {
         )}
 
         {/* Top Companies Section */}
-        <Tabs defaultValue="rating" value={activeTab} onValueChange={handleTabChange} className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-gray-900 mb-4">Explore Top Companies</h2>
             <TabsList className="grid grid-cols-2 md:grid-cols-4 gap-2 bg-transparent mb-1">
@@ -273,7 +250,7 @@ export default function Companies() {
                 <p className="text-gray-600 text-sx md:text-lg">{category.description}</p>
               </div>
 
-              {loading[category.id] ? (
+              {!companiesData[category.id] && !error[category.id] ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                   {[...Array(4)].map((_, index) => (
                     <CompanySkeleton key={index} />
@@ -281,15 +258,16 @@ export default function Companies() {
                 </div>
               ) : error[category.id] ? (
                 <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-                  Error: {error[category.id]}
+                  <p role="alert">{error[category.id]}</p>
+                  <Button className="mt-2" variant="outline" onClick={() => setCategoryRetry(count => count + 1)}>Try again</Button>
                 </div>
-              ) : companiesData[category.id].length === 0 ? (
+              ) : companiesData[category.id]?.length === 0 ? (
                 <div className="text-center py-12">
                   <p className="text-gray-500 text-lg">No companies found in this category.</p>
                 </div>
               ) : (
                 <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible lg:grid-cols-4">
-                  {companiesData[category.id].map((company) => (
+                  {companiesData[category.id]?.map((company) => (
                     <div key={company._id} className="w-full shrink-0 snap-start">
                       <CompanyCard company={company} />
                     </div>

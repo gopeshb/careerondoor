@@ -21,10 +21,9 @@ interface AddCompanyModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCompanyAdded: (company: { _id: string; name: string }) => void;
-  baseUrl: string;
 }
 
-export default function AddCompanyModal({ isOpen, onClose, onCompanyAdded, baseUrl }: AddCompanyModalProps) {
+export default function AddCompanyModal({ isOpen, onClose, onCompanyAdded }: AddCompanyModalProps) {
   const [companyName, setCompanyName] = useState("");
   const [companyWebsite, setCompanyWebsite] = useState("https://");
   const [loading, setLoading] = useState(false);
@@ -75,7 +74,7 @@ export default function AddCompanyModal({ isOpen, onClose, onCompanyAdded, baseU
     setLoading(true);
 
     try {
-      const response = await fetch(`${baseUrl}/api/companies`, {
+      const response = await fetch(`/api/companies`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

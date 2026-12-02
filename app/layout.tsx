@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -57,7 +58,11 @@ export default function RootLayout({
         }}
       />
           <Navbar />
-          <main>{children}</main>
+          <main>
+            <Suspense fallback={<p role="status" className="mx-auto max-w-xl px-4 py-16 text-center text-slate-600">Loading page…</p>}>
+              {children}
+            </Suspense>
+          </main>
           <Footer />
         </StoreProvider>
         {process.env.NODE_ENV === "production" && <GoogleAnalytics gaId="G-CLNL55WT89" />}

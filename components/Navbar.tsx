@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { RootState } from "@/redux/store"
 import { cn } from "@/lib/utils"
+import toast from "react-hot-toast"
+import { signOut } from "@/lib/sign-out"
 import { resolveAvatar } from "@/lib/avatars"
 
 // Add this utility function at the top of your component (before the Navbar function)
@@ -37,6 +39,7 @@ const throttle = (func: Function, delay: number) => {
 }
 
 export default function Navbar() {
+  const [signingOut, setSigningOut] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const router = useRouter()
@@ -68,11 +71,20 @@ export default function Navbar() {
     if (!user) return "U"
     return `${user.firstName?.charAt(0) || ""}${user.lastName?.charAt(0) || ""}`
   }, [user])
-  // logout function
-  const handleLogout = useCallback(() => {
-    dispatch(logout())
-    router.push("/signin") // Redirect to Sign In after logout
-  }, [dispatch, router])
+  const handleLogout = useCallback(async () => {
+    if (signingOut) return
+    setSigningOut(true)
+    try {
+      await signOut()
+      dispatch(logout())
+      setIsOpen(false)
+      router.replace("/signin")
+    } catch {
+      toast.error("Could not sign out. Try again.")
+    } finally {
+      setSigningOut(false)
+    }
+  }, [dispatch, router, signingOut])
 
   return (
     <nav
@@ -148,8 +160,8 @@ export default function Navbar() {
     </DropdownMenuItem>
   )}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className="text-red-500">
-                    Log out
+                  <DropdownMenuItem onClick={handleLogout} disabled={signingOut} className="text-red-600">
+                    {signingOut ? "Signing out…" : "Sign out"}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

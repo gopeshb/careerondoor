@@ -29,7 +29,6 @@ import { Badge } from "@/components/ui/badge"
 import {  toast } from "react-hot-toast"
 import CompanySelector from "@/components/company-selector"
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:5000"
 
 interface Company {
   _id: string
@@ -438,7 +437,7 @@ export default function CreateJobPage() {
           skills_required: skills,
         }
 
-        const response = await fetch(`${BASE_URL}/api/jobs`, {
+        const response = await fetch(`/api/jobs`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -504,7 +503,7 @@ export default function CreateJobPage() {
         setLoading(false)
       }
     },
-    [validateForm, router, formData, skills, BASE_URL],
+    [validateForm, router, formData, skills],
   )
 
   // Format today's date for min attribute - memoized
@@ -741,7 +740,6 @@ export default function CreateJobPage() {
                   }}
                   hasError={formSubmitted && hasError("companyId")}
                   errorMessage={formSubmitted ? getErrorMessage("companyId") : ""}
-                  baseUrl={BASE_URL}
                 />
 
                 {/* Currency */}

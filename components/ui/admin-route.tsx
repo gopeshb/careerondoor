@@ -2,7 +2,8 @@
 
 import { useEffect } from "react"
 import { useSelector } from "react-redux"
-import { useRouter } from "next/navigation"
+import type { RootState } from "@/redux/store"
+import { usePathname, useRouter } from "next/navigation"
 import { Loader2 } from 'lucide-react'
 
 interface AdminRouteProps {
@@ -10,20 +11,22 @@ interface AdminRouteProps {
 }
 
 export default function AdminRoute({ children }: AdminRouteProps) {
-  const { user, isLoading } = useSelector((state: any) => state.user)
+  const user = useSelector((state: RootState) => state.user.user)
+  const isLoading = useSelector((state: RootState) => !state._persist?.rehydrated)
   const router = useRouter()
+  const pathname = usePathname()
 
   useEffect(() => {
     // If user data is loaded and user is not an admin, redirect to home
     if (!isLoading && user && !user.admin) {
-      router.push("/")
+      router.replace("/")
     }
     
     // If no user is logged in, redirect to login
     if (!isLoading && !user) {
-      router.push("/signin?redirect=/admin")
+      router.replace("/signin?" + new URLSearchParams({ redirect: pathname }))
     }
-  }, [user, isLoading, router])
+  }, [user, isLoading, pathname, router])
 
   // Show loading state while checking authentication
   if (isLoading || !user) {

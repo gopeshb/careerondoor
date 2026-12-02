@@ -60,7 +60,6 @@ interface SearchParams {
 }
 
 export default function Jobs() {
-  const BASE_API_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:5000"
   const searchParams = useSearchParams()
 
   const page = Number(searchParams.get("page"))
@@ -112,7 +111,7 @@ export default function Jobs() {
   useEffect(() => {
     const controller = new AbortController()
     setLoadingLocations(true)
-    void fetch(BASE_API_URL + "/api/jobs/locations", { signal: controller.signal })
+    void fetch("/api/jobs/locations", { signal: controller.signal })
       .then(response => {
         if (!response.ok) throw new Error("Failed to fetch locations")
         return response.json()
@@ -130,7 +129,7 @@ export default function Jobs() {
         if (!controller.signal.aborted) setLoadingLocations(false)
       })
     return () => controller.abort()
-  }, [BASE_API_URL])
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -139,7 +138,7 @@ export default function Jobs() {
     const params = new URLSearchParams(query)
     params.set("page", params.get("page") ?? "1")
     params.set("limit", "10")
-    void fetch(BASE_API_URL + "/api/jobs?" + params, { signal: controller.signal })
+    void fetch("/api/jobs?" + params, { signal: controller.signal })
       .then(response => {
         if (!response.ok) throw new Error("Failed to fetch jobs")
         return response.json()
@@ -169,7 +168,7 @@ export default function Jobs() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [BASE_API_URL, query, retryCount])
+  }, [query, retryCount])
 
   function updateFilters(updates: Partial<SearchParams>) {
     const params = toQuery({ ...searchParams_, page: 1, ...updates }).toString()
@@ -344,7 +343,7 @@ export default function Jobs() {
         </div>
 
         {/* Jobs List */}
-        {loading ? (
+        {loading && jobs.length === 0 ? (
           <div className="space-y-4" aria-hidden="true">
             {[...Array(3)].map((_, index) => (
               <Card key={index} className="animate-pulse">
@@ -379,7 +378,8 @@ export default function Jobs() {
             )}
           </div>
         ) : (
-          <div className="space-y-4">
+          <div aria-busy={loading} className={`space-y-4 transition-opacity motion-reduce:transition-none ${loading ? "opacity-60" : ""}`}>
+            {loading && <span role="status" className="sr-only">Updating jobs</span>}
             {jobs.map((job) => (
               <JobCard key={job._id} job={job} />
             ))}
@@ -387,7 +387,7 @@ export default function Jobs() {
         )}
 
         {/* Pagination */}
-        {!loading && totalPages > 1 && (
+        {totalPages > 1 && (
           <div className="mt-8">
             <Pagination>
               <PaginationContent>

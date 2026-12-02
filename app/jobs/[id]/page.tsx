@@ -133,7 +133,6 @@ export default function JobDetailPage() {
   const [shareOpen, setShareOpen] = useState(false)
   const [showVerificationAlert, setShowVerificationAlert] = useState(true)
   const [applyClicked, setApplyClicked] = useState(false)
-  const BASE_API_URL = process.env.NEXT_PUBLIC_BASE_URL 
   const jobUrlRef = useRef<string>("")
 
   useEffect(() => {
@@ -145,7 +144,7 @@ export default function JobDetailPage() {
     const fetchJobDetails = async () => {
       setLoading(true)
       try {
-        const response = await fetch(`${BASE_API_URL}/api/jobs/${params.id}`)
+        const response = await fetch(`/api/jobs/${params.id}`)
         if (!response.ok) {
           if (response.status === 404) {
             throw new Error("Job not found")
@@ -164,7 +163,7 @@ export default function JobDetailPage() {
     if (params.id) {
       fetchJobDetails()
     }
-  }, [params.id, BASE_API_URL])
+  }, [params.id])
 
   const handleShare = (platform: string) => {
     const url = jobUrlRef.current

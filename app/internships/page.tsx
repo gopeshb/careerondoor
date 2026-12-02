@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -58,19 +58,20 @@ interface SearchParams {
 }
 
 export default function Internships() {
-  const BASE_API_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:5000"
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // State for search and filters
-  const [searchParams_, setSearchParams] = useState<SearchParams>({
-    keyword: searchParams?.get("keyword") || "",
-    duration: searchParams?.get("duration") || "",
-    country: searchParams?.get("country") || "",
-    city: searchParams?.get("city") || "",
-    remote: searchParams?.get("remote") || "",
-    page: Number(searchParams?.get("page")) || 1,
-  })
+  const page = Number(searchParams.get("page"))
+  const searchParams_: SearchParams = {
+    keyword: searchParams.get("keyword")?.trim() || "",
+    duration: searchParams.get("duration") || "",
+    country: searchParams.get("country") || "",
+    city: searchParams.get("city") || "",
+    remote: searchParams.get("remote") || "",
+    page: Number.isSafeInteger(page) && page > 0 && page <= 100000 ? page : 1,
+  }
+  const [keywordDraft, setKeywordDraft] = useState(searchParams_.keyword)
+  const [retryCount, setRetryCount] = useState(0)
 
   // State for internships data
   const [internships, setInternships] = useState<Internship[]>([])
@@ -93,170 +94,114 @@ export default function Internships() {
     { value: "12", label: "12 Months" },
   ]
 
-  // Fetch locations for filters
-  const fetchLocations = useCallback(async () => {
-    setLoadingLocations(true)
-    try {
-      const response = await fetch(`${BASE_API_URL}/api/internships/locations`)
-      if (!response.ok) {
-        throw new Error("Failed to fetch locations")
-      }
-      const data = await response.json()
-      setCountries(data.countries)
-      setCities(data.cities)
-    } catch (err) {
-      console.error("Error fetching locations:", err)
-    } finally {
-      setLoadingLocations(false)
-    }
-  }, [BASE_API_URL])
-
-  // Fetch internships based on search params
-  const fetchInternships = useCallback(async (signal: AbortSignal) => {
-    setLoading(true)
-    setError(null)
-
-    try {
-      const queryParams = new URLSearchParams()
-
-      if (searchParams_.keyword) {
-        queryParams.append("keyword", searchParams_.keyword)
-      }
-
-      if (searchParams_.duration && searchParams_.duration !== "all") {
-        queryParams.append("duration", searchParams_.duration)
-      }
-
-      if (searchParams_.country && searchParams_.country !== "all") {
-        queryParams.append("country", searchParams_.country)
-      }
-
-      if (searchParams_.city && searchParams_.city !== "all") {
-        queryParams.append("city", searchParams_.city)
-      }
-
-      if (searchParams_.remote === "true") {
-        queryParams.append("remote", "true")
-      }
-
-      queryParams.append("page", searchParams_.page.toString())
-      queryParams.append("limit", "10") // 10 internships per page
-
-      const response = await fetch(
-        `${BASE_API_URL}/api/internships?${queryParams}`,
-        { signal },
-      )
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch internships")
-      }
-
-      const data = await response.json()
-      if (signal.aborted) return
-      setInternships(data.internships)
-      setTotalInternships(data.totalInternships)
-      setTotalPages(data.totalPages)
-    } catch (err) {
-      if (signal.aborted) return
-      setError((err as Error).message)
-      setInternships([])
-    } finally {
-      if (!signal.aborted) setLoading(false)
-    }
-  }, [BASE_API_URL, searchParams_])
-
-  // Update URL with search params
-  const updateUrl = useCallback(() => {
+  function toQuery(filters: SearchParams) {
     const params = new URLSearchParams()
-
-    if (searchParams_.keyword) {
-      params.append("keyword", searchParams_.keyword)
+    for (const field of ["keyword", "duration", "country", "city", "remote"] as const) {
+      const value = filters[field]
+      if (value && value !== "all") params.set(field, value)
     }
-
-    if (searchParams_.duration) {
-      params.append("duration", searchParams_.duration)
-    }
-
-    if (searchParams_.country) {
-      params.append("country", searchParams_.country)
-    }
-
-    if (searchParams_.city) {
-      params.append("city", searchParams_.city)
-    }
-
-    if (searchParams_.remote === "true") {
-      params.append("remote", "true")
-    }
-
-    if (searchParams_.page > 1) {
-      params.append("page", searchParams_.page.toString())
-    }
-
-    const newUrl = `/internships${params.toString() ? `?${params.toString()}` : ""}`
-    router.replace(newUrl, { scroll: false })
-  }, [router, searchParams_])
-
-  // Handle search form submission
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault()
-    setSearchParams((prev) => ({ ...prev, page: 1 })) // Reset to page 1 on new search
+    if (filters.page > 1) params.set("page", String(filters.page))
+    return params
   }
 
-  // Handle duration filter change
-  const handleDurationChange = (value: string) => {
-    setSearchParams((prev) => ({ ...prev, duration: value, page: 1 }))
-  }
+  const query = toQuery(searchParams_).toString()
 
-  // Handle country filter change
-  const handleCountryChange = (value: string) => {
-    setSearchParams((prev) => ({ ...prev, country: value, city: "", page: 1 }))
-  }
-
-  // Handle city filter change
-  const handleCityChange = (value: string) => {
-    setSearchParams((prev) => ({ ...prev, city: value, page: 1 }))
-  }
-
-  // Handle remote filter change
-  const handleRemoteChange = (value: string) => {
-    setSearchParams((prev) => ({ ...prev, remote: value, page: 1 }))
-  }
-
-  // Handle pagination
-  const handlePageChange = (page: number) => {
-    setSearchParams((prev) => ({ ...prev, page }))
-    window.scrollTo({ top: 0, behavior: "smooth" })
-  }
-
-  // Clear all filters
-  const clearFilters = () => {
-    setSearchParams({
-      keyword: "",
-      duration: "",
-      country: "",
-      city: "",
-      remote: "",
-      page: 1,
-    })
-  }
-
-  // Update URL when search params change
   useEffect(() => {
-    updateUrl()
-  }, [searchParams_, updateUrl])
+    setKeywordDraft(searchParams_.keyword)
+  }, [searchParams_.keyword])
 
-  // Fetch internships when URL params change
   useEffect(() => {
     const controller = new AbortController()
-    void fetchInternships(controller.signal)
+    void fetch("/api/internships/locations", { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Failed to load locations")
+        return response.json()
+      })
+      .then(data => {
+        if (controller.signal.aborted) return
+        setCountries(data.countries)
+        setCities(data.cities)
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) console.error(error)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingLocations(false)
+      })
     return () => controller.abort()
-  }, [searchParams_, fetchInternships])
+  }, [])
 
-  // Fetch locations on component mount
   useEffect(() => {
-    fetchLocations()
-  }, [fetchLocations])
+    const controller = new AbortController()
+    setLoading(true)
+    setError(null)
+    const params = new URLSearchParams(query)
+    params.set("page", params.get("page") ?? "1")
+    params.set("limit", "10")
+    void fetch("/api/internships?" + params, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Failed to load internships")
+        return response.json()
+      })
+      .then(data => {
+        if (controller.signal.aborted) return
+        if (data.totalPages > 0 && Number(params.get("page")) > data.totalPages) {
+          const validParams = new URLSearchParams(query)
+          if (data.totalPages === 1) validParams.delete("page")
+          else validParams.set("page", String(data.totalPages))
+          const validQuery = validParams.toString()
+          window.history.replaceState(null, "", validQuery ? "/internships?" + validQuery : "/internships")
+          return
+        }
+        setInternships(data.internships)
+        setTotalInternships(data.totalInternships)
+        setTotalPages(data.totalPages)
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return
+        setError(error.message)
+        setInternships([])
+        setTotalInternships(0)
+        setTotalPages(0)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [query, retryCount])
+
+  function updateFilters(updates: Partial<SearchParams>) {
+    const params = toQuery({ ...searchParams_, page: 1, ...updates }).toString()
+    if (params !== query) window.history.pushState(null, "", params ? "/internships?" + params : "/internships")
+  }
+
+  function handleSearch(event: React.FormEvent) {
+    event.preventDefault()
+    updateFilters({ keyword: keywordDraft.trim() })
+  }
+
+  const handleDurationChange = (duration: string) => updateFilters({ duration })
+  const handleCountryChange = (country: string) => updateFilters({ country, city: "" })
+  const handleCityChange = (city: string) => updateFilters({ city })
+  const handleRemoteChange = (remote: string) => updateFilters({ remote })
+
+  function pageHref(page: number) {
+    const params = toQuery({ ...searchParams_, page }).toString()
+    return params ? "/internships?" + params : "/internships"
+  }
+
+  function handlePageChange(event: React.MouseEvent<HTMLAnchorElement>, page: number) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    if (page < 1 || page > totalPages || page === searchParams_.page) return
+    updateFilters({ page })
+    document.getElementById("internship-results")?.scrollIntoView()
+  }
+
+  function clearFilters() {
+    setKeywordDraft("")
+    if (query) window.history.pushState(null, "", "/internships")
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-white to-gray-100">
@@ -273,8 +218,10 @@ export default function Internships() {
               <Input
                 type="text"
                 placeholder="Search by role, skills, or company..."
-                value={searchParams_.keyword}
-                onChange={(e) => setSearchParams((prev) => ({ ...prev, keyword: e.target.value }))}
+                aria-label="Search internships"
+                maxLength={120}
+                value={keywordDraft}
+                onChange={(e) => setKeywordDraft(e.target.value)}
                 className="w-full bg-white/90 border-0 placeholder:text-gray-500 text-gray-900 rounded-md"
               />
 
@@ -401,8 +348,8 @@ export default function Internships() {
           </div>
         </div>
 
-        {/* Internships List */}
-        {loading ? (
+        <div id="internship-results" className="scroll-mt-24" />
+        {loading && internships.length === 0 ? (
           <div className="space-y-4">
             {[...Array(3)].map((_, index) => (
               <Card key={index} className="animate-pulse">
@@ -424,7 +371,10 @@ export default function Internships() {
             ))}
           </div>
         ) : error ? (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">Error: {error}</div>
+          <div className="rounded-xl border border-red-200 bg-white p-6">
+            <p role="alert" className="font-medium text-slate-950">Couldn’t load internships. Please try again.</p>
+            <Button className="mt-3" variant="outline" onClick={() => setRetryCount(count => count + 1)}>Try again</Button>
+          </div>
         ) : internships.length === 0 ? (
           <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
             <GraduationCap className="mx-auto h-12 w-12 text-gray-400" />
@@ -435,7 +385,8 @@ export default function Internships() {
             </Button>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div aria-busy={loading} className={`space-y-4 transition-opacity motion-reduce:transition-none ${loading ? "opacity-60" : ""}`}>
+            {loading && <span role="status" className="sr-only">Updating internships</span>}
             {internships.map((internship) => (
               <InternshipCard key={internship._id} internship={internship} />
             ))}
@@ -443,13 +394,14 @@ export default function Internships() {
         )}
 
         {/* Pagination */}
-        {!loading && totalPages > 1 && (
+        {totalPages > 1 && (
           <div className="mt-8">
             <Pagination>
               <PaginationContent>
                 <PaginationItem>
                   <PaginationPrevious
-                    onClick={() => handlePageChange(Math.max(1, searchParams_.page - 1))}
+                    href={pageHref(Math.max(1, searchParams_.page - 1))}
+                    onClick={event => handlePageChange(event, Math.max(1, searchParams_.page - 1))}
                     className={searchParams_.page <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
                   />
                 </PaginationItem>
@@ -471,7 +423,8 @@ export default function Internships() {
                   return (
                     <PaginationItem key={i}>
                       <PaginationLink
-                        onClick={() => handlePageChange(pageNumber)}
+                        href={pageHref(pageNumber)}
+                    onClick={event => handlePageChange(event, pageNumber)}
                         isActive={pageNumber === searchParams_.page}
                       >
                         {pageNumber}
@@ -488,7 +441,8 @@ export default function Internships() {
 
                 <PaginationItem>
                   <PaginationNext
-                    onClick={() => handlePageChange(Math.min(totalPages, searchParams_.page + 1))}
+                    href={pageHref(Math.min(totalPages, searchParams_.page + 1))}
+                    onClick={event => handlePageChange(event, Math.min(totalPages, searchParams_.page + 1))}
                     className={searchParams_.page >= totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
                   />
                 </PaginationItem>

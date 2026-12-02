@@ -21,7 +21,6 @@ interface Company {
 }
 
 export default function CompaniesPage() {
-  const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
   const [companies, setCompanies] = useState<Company[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
@@ -33,7 +32,7 @@ export default function CompaniesPage() {
     try {
       // We'll fetch all companies and filter on the client side
       // In a real app, you'd want to add a server endpoint to filter by verified status
-      const response = await fetch(`${BASE_URL}/api/companies/verify`)
+      const response = await fetch(`/api/companies/verify`, { credentials: "include" })
       if (!response.ok) throw new Error("Failed to fetch companies")
 
       const data = await response.json()
@@ -56,7 +55,7 @@ export default function CompaniesPage() {
   const verifyCompany = useCallback(async (companyId: string) => {
     setProcessingCompany(companyId);
     try {
-      const response = await fetch(`${BASE_URL}/api/companies/verify/${companyId}`, {
+      const response = await fetch(`/api/companies/verify/${companyId}`, {
         method: "PUT", // Ensure it matches the backend
         headers: {
           "Content-Type": "application/json",
@@ -86,7 +85,7 @@ export default function CompaniesPage() {
 
     setProcessingCompany(companyId)
     try {
-      const response = await fetch(`${BASE_URL}/api/companies/${companyId}`, {
+      const response = await fetch(`/api/companies/${companyId}`, {
         method: "DELETE",
         credentials: "include",
       })

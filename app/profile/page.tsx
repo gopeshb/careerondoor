@@ -5,6 +5,7 @@ import type React from "react"
 import { useState, useEffect, useCallback, memo } from "react"
 import { useSelector, useDispatch } from "react-redux"
 import type { RootState } from "@/redux/store"
+import { signOut } from "@/lib/sign-out"
 import { logout, loginSuccess } from "@/redux/userSlice"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -65,8 +66,8 @@ const ProfilePage = () => {
       </div>
     )
   }
-  const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL
   const user = useSelector((state: RootState) => state.user.user) as User | null
+  const sessionReady = useSelector((state: RootState) => state._persist?.rehydrated)
 
   const dispatch = useDispatch()
   const router = useRouter()
@@ -89,44 +90,18 @@ const ProfilePage = () => {
         username: user.username || "",
       })
     } else {
-      router.push("/signin") // User ko signin page pe bhejna
+      if (sessionReady) router.replace("/signin")
     }
-  }, [user])
+  }, [user, sessionReady, router])
 
   const handleLogout = async () => {
     setLoading(true)
     try {
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 10000) // 10 second timeout
-
-      const response = await fetch(`${BASE_URL}/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-        signal: controller.signal,
-      })
-
-      clearTimeout(timeoutId)
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.message || `Logout failed with status: ${response.status}`)
-      }
-
+      await signOut()
       dispatch(logout())
-      toast.success("Logged out successfully")
-      router.push("/signin")
-    } catch (error: any) {
-      console.error("Logout error:", error)
-
-      if (error.name === "AbortError") {
-        toast.error("Logout request timed out. Please try again.")
-      } else {
-        toast.error(error.message || "Failed to logout")
-      }
-
-      // Still logout on the client side even if the server request fails
-      dispatch(logout())
-      router.push("/signin")
+      toast.success("Signed out")
+    } catch {
+      toast.error("Could not sign out. Try again.")
     } finally {
       setLoading(false)
     }
@@ -174,7 +149,7 @@ const ProfilePage = () => {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), 10000) // 10 second timeout
 
-      const response = await fetch(`${BASE_URL}/api/users`, {
+      const response = await fetch(`/api/users`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -236,7 +211,7 @@ const ProfilePage = () => {
   if (!user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <p className="text-xl text-gray-700">Please sign in to view your profile.</p>
+        <p className="text-xl text-gray-700">{sessionReady ? "Please sign in to view your profile." : "Loading profile…"}</p>
       </div>
     )
   }
